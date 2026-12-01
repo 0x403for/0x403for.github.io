@@ -3,110 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Permission Prompt Test</title>
+<title>Click Here Camera</title>
 <style>
-body { margin:0; background:#f2f2f7; font-family:-【entity-apple¦canonical_name=Apple】-system, sans-serif; }
-.wrap { padding:16px; }
-.card { background:white; padding:14px; margin:12px 0; border-radius:10px; }
-button { width:100%; padding:12px; margin:6px 0; border:0; border-radius:10px; background:#007aff; color:white; font-size:16px; }
-button.gray { background:#8e8e93; }
-#log { background:black; color:#00ff00; padding:10px; font-size:12px; font-family:monospace; white-space:pre-wrap; }
+body { margin:0; background:#f2f2f7; font-family:-apple-system, sans-serif; text-align:center; }
+.wrap { padding:20px; }
+.card { background:white; padding:16px; margin:14px 0; border-radius:12px; text-align:left; }
+button { width:100%; padding:16px; border:0; border-radius:12px; background:#007aff; color:white; font-size:18px; font-weight:700; }
+#log { background:black; color:#00ff00; padding:10px; font-size:12px; font-family:monospace; white-space:pre-wrap; text-align:left; }
+video { width:100%; border-radius:12px; margin-top:10px; display:none; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h3>Safari Permission Prompt Test</h3>
-  <p>Reporter: Sarwo Edi Wibowo<br>Device: iPhone 12 mini, iOS 26.4, Safari</p>
-
-  <div class="card">
-    <b>Issue yang di-tes:</b><br>
-    Apakah website bisa minta izin berkali-kali (spam prompt) sampai user ke-pencet Allow, atau Safari nge-block setelah 1x ditolak?
-  </div>
+  <h3>Click Here Camera Test</h3>
+  <p>Reporter: Sarwo Edi Wibowo<br>Firefox iOS / Safari iOS</p>
 
   <div class="card">
     <b>Steps:</b><br>
-        1. Tap tombol Lokasi, pilih Deny / Tolak<br>
-        2. Tap lagi tombol Lokasi 2-3x<br>
-        3. Lihat apakah prompt muncul lagi atau di-block Safari<br>
-        4. Ulangi untuk Notifikasi & Kamera
+    1. Tap Click Here Camera<br>
+    2. Pilih Jangan Izinkan / Don't Allow<br>
+    3. Tap lagi Click Here Camera<br>
+    4. Lihat apakah prompt muncul lagi atau tidak
   </div>
+
+  <button onclick="testCamera()">Click Here Camera</button>
 
   <div class="card">
-    Status Lokasi: <b id="locStatus">belum di-tes</b><br>
-    Status Notifikasi: <b id="notifStatus">belum di-tes</b><br>
-    Status Kamera: <b id="camStatus">belum di-tes</b><br>
-    Jumlah prompt: <b id="count">0</b>
+    Status: <b id="status">belum di-tes</b><br>
+    Jumlah klik: <b id="count">0</b>
   </div>
 
-  <button onclick="testLocation()">Test Lokasi (1x)</button>
-  <button onclick="testNotif()">Test Notifikasi (1x)</button>
-  <button onclick="testCamera()">Test Kamera (1x)</button>
-  <button class="gray" onclick="resetLog()">Reset Log</button>
+  <video id="cam" autoplay playsinline></video>
 
   <div id="log">Log:
 loaded</div>
 </div>
 
 <script>
-var promptCount = 0;
+var count = 0;
 var logBox = document.getElementById('log');
-var countLabel = document.getElementById('count');
 
-function addLog(t) {
-  logBox.textContent += '\n' + t;
-  promptCount++;
-  countLabel.textContent = promptCount;
-}
-
-function resetLog() {
-  logBox.textContent = 'Log:\nreset';
-  promptCount = 0;
-  countLabel.textContent = '0';
-}
-
-// Test 1: Lokasi - minta 1x per klik
-function testLocation() {
-  addLog('minta izin Lokasi...');
-  if (!navigator.geolocation) {
-    addLog('geolocation tidak support');
-    return;
-  }
-  navigator.geolocation.getCurrentPosition(function(pos) {
-    document.getElementById('locStatus').textContent = 'ALLOWED - lat ' + pos.coords.latitude;
-    addLog('Lokasi ALLOWED');
-  }, function(err) {
-    document.getElementById('locStatus').textContent = 'DENIED - ' + err.message;
-    addLog('Lokasi DENIED - ' + err.message);
-  });
-}
-
-// Test 2: Notifikasi - minta 1x per klik
-function testNotif() {
-  addLog('minta izin Notifikasi...');
-  if (!('Notification' in window)) {
-    addLog('Notification tidak support');
-    return;
-  }
-  Notification.requestPermission().then(function(p) {
-    document.getElementById('notifStatus').textContent = p;
-    addLog('Notifikasi: ' + p);
-  });
-}
-
-// Test 3: Kamera - minta 1x per klik
 function testCamera() {
-  addLog('minta izin Kamera...');
+  count++;
+  document.getElementById('count').textContent = count;
+  logBox.textContent += '\nklik ke-' + count + ' - minta izin kamera...';
+
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    addLog('getUserMedia tidak support');
+    logBox.textContent += '\ngetUserMedia tidak support';
     return;
   }
+
   navigator.mediaDevices.getUserMedia({ video: true }).then(function(stream) {
-    document.getElementById('camStatus').textContent = 'ALLOWED';
-    addLog('Kamera ALLOWED');
-    stream.getTracks().forEach(function(t){ t.stop(); });
+    document.getElementById('status').textContent = 'ALLOWED - kamera kebuka';
+    logBox.textContent += '\nALLOWED';
+    var v = document.getElementById('cam');
+    v.style.display = 'block';
+    v.srcObject = stream;
   }).catch(function(err) {
-    document.getElementById('camStatus').textContent = 'DENIED - ' + err.name;
-    addLog('Kamera DENIED - ' + err.name);
+    document.getElementById('status').textContent = 'DENIED - ' + err.name;
+    logBox.textContent += '\nDENIED - ' + err.name;
   });
 }
 </script>
