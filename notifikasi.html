@@ -1,46 +1,48 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Find Homoglyph Test</title>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width, initial-scale=1">
+<title>Find Bypass</title>
 <style>
-body { margin:0; background:#f2f2f7; font-family:-apple-system, sans-serif; }
-.wrap { padding:16px; }
-.card { background:white; padding:14px; margin:12px 0; border-radius:10px; }
-.big { font-size:30px; font-weight:700; text-align:center; margin:10px 0; }
+body{margin:0;background:#f2f2f7;font-family:sans-serif}
+.wrap{padding:15px}
+.box{background:#fff;padding:12px;margin:10px 0;border-radius:10px}
+.big{font-size:30px;font-weight:bold;text-align:center}
+.code{font-size:12px;font-family:monospace;background:#eee;padding:6px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h3>Find Homoglyph Test</h3>
-  <p>Reporter: Sarwo Edi Wibowo<br>iPhone 12 mini, iOS 26.4, Safari</p>
+<div class=wrap>
+<h3>Safari Find Bypass - Homoglyph</h3>
+<p>Sarwo Edi Wibowo - iPhone 12 mini, iOS 26.4</p>
 
-  <div class="card">
-    <b>TEST 1 - Asli (Latin):</b>
-    <div class="big">PHISHING</div>
-    <p style="font-size:13px;color:#666;">Ini PHISHING beneran, huruf Latin semua. Kalau Cari PHISHING, harus ketemu.</p>
-  </div>
+<div class=box>
+<b>Issue:</b> Find tidak nemu PHISHING yang pakai huruf Cyrillic, padahal keliatannya sama.
+<br><br>
+<b>Test:</b> Share > Find on Page > ketik PHISHING<br>
+<b>Expected:</b> 3 kotak kuning semua<br>
+<b>Actual:</b> Cuma kotak 1 yang kuning
+</div>
 
-  <div class="card">
-    <b>TEST 2 - Palsu (Homoglyph):</b>
-    <div class="big">PHІSHІNG</div>
-    <p style="font-size:13px;color:#666;">Ini keliatannya sama persis kayak TEST 1, tapi huruf I-nya gue ganti pakai I Cyrillic (І). Mata gak bisa bedain, tapi kode-nya beda.</p>
-  </div>
+<div class=box>
+<p>1. Latin - ketemu</p>
+<div class=big>PHISHING</div>
+<div class=code>PHISHING</div>
+</div>
 
-  <div class="card">
-    <b>TEST 3 - Palsu (Homoglyph full):</b>
-    <div class="big">РHІSHІNG</div>
-    <p style="font-size:13px;color:#666;">Ini P-nya pakai P Cyrillic (Р), I-nya pakai I Cyrillic (І). Keliatannya sama, tapi kode-nya beda semua.</p>
-  </div>
+<div class=box>
+<p>2. I Cyrillic - tidak ketemu</p>
+<div class=big>PH&#x0406;SH&#x0406;NG</div>
+<div class=code>PH&#x0406;SH&#x0406;NG - I = U+0406</div>
+</div>
 
-  <div class="card">
-    <b>Cara tes:</b><br>
-    1. Tap Share di bawah Safari<br>
-    2. Tap Find on Page<br>
-    3. Ketik PHISHING (pakai keyboard Latin biasa)<br>
-    4. Lihat berapa yang ketemu
-  </div>
+<div class=box>
+<p>3. P + I Cyrillic - tidak ketemu</p>
+<div class=big>&#x0420;H&#x0406;SH&#x0406;NG</div>
+<div class=code>&#x0420;H&#x0406;SH&#x0406;NG - P = U+0420, I = U+0406</div>
+</div>
+
 </div>
 </body>
 </html>
