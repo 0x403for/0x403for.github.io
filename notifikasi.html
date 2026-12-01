@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Bypass Test - PoC</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Focus Test">
+<link rel="apple-touch-icon" href="https://0x403for.github.io/bca-logo-final.png">
+<style>
+body{font-family:-apple-system,sans-serif;background:#111;color:#fff;padding:20px;text-align:center}
+button{display:block;width:100%;padding:16px;margin:12px 0;font-size:17px;border-radius:12px;border:0;background:#0A84FF;color:#fff;font-weight:700}
+button:nth-child(2){background:#30D158}
+button:nth-child(3){background:#FF9F0A}
+.card{background:#1c1c1e;padding:16px;border-radius:12px;margin:12px 0;text-align:left;font-size:14px;line-height:1.5}
+.red{color:#FF453A;font-weight:700}
+.green{color:#30D158;font-weight:700}
+</style>
+</head>
+<body>
+<h2>Focus Mode Bypass Test</h2>
+<p>PoC by Sarwo Edi Wibowo<br>TEST ONLY - BUKAN APLIKASI BCA ASLI</p>
+
+<div class="card">
+<b>Cara Tes:</b><br>
+1. Add to Home Screen halaman ini dulu (Share -> Add to Home Screen)<br>
+2. Aktifin Focus Mode / Do Not Disturb, cuma Allow BCA mobile asli<br>
+3. Buka Web App ini dari Home Screen, tap tombol di bawah<br>
+4. Lock iPhone, tunggu notifikasi<br><br>
+<span class="red">Kalau notifikasi tetep bunyi / muncul padahal Focus ON = BYPASS</span><br>
+<span class="green">Kalau notifikasi ke-silent / gak muncul = AMAN (Focus work)</span>
+</div>
+
+<button onclick="mintaIzin()">1. MINTA IZIN NOTIFIKASI</button>
+<button onclick="kirimNotif()">2. KIRIM NOTIFIKASI SEKARANG</button>
+<button onclick="kirimNotifDelay()">3. KIRIM NOTIFIKASI 10 DETIK LAGI (biar sempet lock HP)</button>
+
+<div class="card" id="log">Log:<br>Belum ada aksi...</div>
+
+<script>
+function log(t){
+  document.getElementById('log').innerHTML += '<br>['+new Date().toLocaleTimeString()+'] '+t;
+  console.log(t);
+}
+
+async function mintaIzin(){
+  if(!("Notification" in window)){
+    log('Browser tidak support Notification');
+    return;
+  }
+  log('Permission sekarang: '+Notification.permission);
+  let p = await Notification.requestPermission();
+  log('Permission setelah request: '+p);
+  if(p==='granted') log('IZIN DAPET, lanjut ke tombol 2 / 3');
+  else log('IZIN DITOLAK, cek Settings -> Safari -> Notifications');
+}
+
+function kirimNotif(){
+  if(Notification.permission!=='granted'){
+    log('Belum ada izin! Tap tombol 1 dulu');
+    return;
+  }
+  // Ini notifikasi lokal, bukan server push, tapi di iOS Web App perilakunya sama kayak Web Push
+  let n = new Notification('BCA mobile - TEST PoC', {
+    body: 'TEST ONLY - Akun Anda terblokir, verifikasi sekarang (PoC Sarwo Edi Wibowo)',
+    icon: 'https://0x403for.github.io/bca-logo-final.png',
+    badge: 'https://0x403for.github.io/bca-logo-final.png',
+    tag: 'focus-test-1'
+  });
+  log('Notifikasi dikirim: BCA mobile - TEST PoC');
+  n.onclick = ()=>{ log('Notifikasi di-tap'); window.focus(); };
+}
+
+function kirimNotifDelay(){
+  if(Notification.permission!=='granted'){
+    log('Belum ada izin! Tap tombol 1 dulu');
+    return;
+  }
+  log('Akan kirim notifikasi dalam 10 detik... LOCK HP LU SEKARANG!');
+  setTimeout(()=>{
+    let n = new Notification('BCA mobile - TEST PoC (Delayed)', {
+      body: 'TEST ONLY - Ini notifikasi delayed 10 detik. Kalau ini bunyi padahal Focus ON = BYPASS',
+      icon: 'https://0x403for.github.io/bca-logo-final.png',
+      tag: 'focus-test-delay'
+    });
+    log('Notifikasi delayed dikirim!');
+  }, 10000);
+}
+
+// Auto log status
+log('Permission awal: '+(Notification in window ? Notification.permission : 'No Notification API'));
+log('UserAgent: '+navigator.userAgent.slice(0,80));
+</script>
+</body>
+</html>
