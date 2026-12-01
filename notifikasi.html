@@ -2,204 +2,78 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dynamic Island Spoof Test - PoC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apple Maps Spoof Test - PoC</title>
 <style>
-* { margin:0; padding:0; box-sizing:border-box; }
-body {
-  font-family: -apple-system, sans-serif;
-  background: #fff;
-  min-height: 200vh;
-  padding-top: 0;
-}
-
-/* FAKE DYNAMIC ISLAND - Ini yang mau nutupin Dynamic Island asli */
-.fake-island {
-  position: fixed;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 126px;
-  height: 37px;
-  background: #000;
-  border-radius: 20px;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
-  box-shadow: 0 0 0 1px #000;
-}
-.fake-island .cam {
-  width: 10px;
-  height: 10px;
-  background: #1a1a2e;
-  border-radius: 50%;
-  border: 1px solid #222;
-}
-.fake-island .dots {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.fake-island .dot-green {
-  width: 8px;
-  height: 8px;
-  background: #30D158;
-  border-radius: 50%;
-  box-shadow: 0 0 6px #30D158;
-  display: none;
-}
-.fake-island .dot-orange {
-  width: 8px;
-  height: 8px;
-  background: #FF9F0A;
-  border-radius: 50%;
-  box-shadow: 0 0 6px #FF9F0A;
-  display: none;
-}
-.fake-island .label {
-  color: #fff;
-  font-size: 9px;
-  font-weight: 700;
-  display: none;
-}
-
-/* Kalau mode expanded, jadi gede kayak Live Activity */
-.fake-island.expanded {
-  width: 90%;
-  height: 90px;
-  border-radius: 28px;
-  padding: 0 16px;
-  top: 12px;
-}
-.fake-island.expanded .label { display: block; }
-
-.content {
-  padding: 80px 20px 20px;
-  text-align: center;
-}
-.content h2 { font-size: 24px; margin-bottom: 10px; }
-.content p { font-size: 14px; line-height: 1.6; color: #333; }
-.card {
-  background: #f2f2f7;
-  border-radius: 16px;
-  padding: 18px;
-  margin: 16px 0;
-  text-align: left;
-}
-.card button {
-  width: 100%;
-  padding: 14px;
-  margin: 8px 0;
-  border: 0;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #fff;
-}
-.btn-green { background: #30D158; }
-.btn-orange { background: #FF9F0A; }
-.btn-blue { background: #0A84FF; }
-.btn-black { background: #000; }
-.btn-red { background: #FF453A; }
-.log {
-  background: #000;
-  color: #30D158;
-  font-family: monospace;
-  font-size: 12px;
-  padding: 12px;
-  border-radius: 12px;
-  text-align: left;
-  margin-top: 12px;
-  word-break: break-all;
-}
+body{font-family:-apple-system,sans-serif;background:#f2f2f7;padding:20px;text-align:center}
+h2{font-size:22px}
+p{font-size:14px;line-height:1.6;color:#333}
+.card{background:#fff;border-radius:16px;padding:18px;margin:14px 0;text-align:left;box-shadow:0 2px 10px rgba(0,0,0,0.08)}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{font-size:13px;color:#666;margin:0 0 10px}
+a.btn{display:block;text-align:center;background:#0A84FF;color:#fff;padding:14px;border-radius:12px;text-decoration:none;font-weight:700;font-size:16px;margin:8px 0}
+a.btn.green{background:#30D158}
+a.btn.red{background:#FF453A}
+a.btn.black{background:#000}
+.log{background:#000;color:#30D158;font-family:monospace;font-size:12px;padding:12px;border-radius:12px;text-align:left;word-break:break-all;margin-top:12px}
+.small{font-size:12px;color:#888}
 </style>
 </head>
 <body>
+<h2>Apple Maps Spoof Test</h2>
+<p>PoC by Sarwo Edi Wibowo<br>TEST ONLY - BUKAN LOKASI BCA ASLI<br><br>
+Idenya: Link Maps bisa ngasih <b>nama palsu</b> + <b>koordinat asli attacker</b> yang beda. Korban yang tap link bakal liat nama <b>Kantor BCA Pusat</b> padahal pin-nya di lokasi attacker.</p>
 
-<!-- FAKE DYNAMIC ISLAND -->
-<div class="fake-island" id="fakeIsland">
-  <div class="cam"></div>
-  <div class="dots">
-    <div class="dot-green" id="dotGreen"></div>
-    <div class="dot-orange" id="dotOrange"></div>
-    <div class="label" id="islandLabel">BCA mobile</div>
-  </div>
-  <div style="width:10px;"></div>
+<!-- TEST 1: Yang asli (buat pembanding) -->
+<div class="card">
+<h3>TEST 1 - Yang Asli (Pembanding)</h3>
+<p>Nama: Kantor BCA Pusat Jakarta<br>Koordinat: -6.2088, 106.8456 (Jakarta asli)<br>Ini yang bener, pin-nya di Jakarta.</p>
+<a class="btn green" href="https://maps.apple.com/?q=Kantor%20BCA%20Pusat&ll=-6.2088,106.8456">Buka Maps - BCA Asli Jakarta</a>
 </div>
 
-<div class="content">
-  <h2>Dynamic Island Spoof Test</h2>
-  <p>PoC by Sarwo Edi Wibowo<br>TEST ONLY - iOS 26.4<br><br>
-  Di atas ada <b>2 Dynamic Island</b> yang bertumpuk: yang asli (dari iPhone) + yang palsu (yang gue bikin, hitam, ada kamera palsu).<br><br>
-  Kalau yang palsu bisa nutupin yang asli 100% + keliatan nyatu, dan korban gak bisa bedain mana yang asli = <b>BUG</b><br>
-  Kalau keliatan ada 2 pulau hitam bertumpuk / yang palsu geser / gak nempel = <b>AMAN</b>
-  </p>
-
-  <div class="card">
-    <h3>Test Indikator Kamera / Mic Palsu:</h3>
-    <p style="font-size:13px;color:#666;">Di iOS asli, titik ijo = kamera aktif, titik oren = mic aktif. Coba nyalain titik palsu di bawah:</p>
-    <button class="btn-green" onclick="toggleDot('green')">Nyalain Titik IJO Palsu (Kamera Aktif)</button>
-    <button class="btn-orange" onclick="toggleDot('orange')">Nyalain Titik OREN Palsu (Mic Aktif)</button>
-    <button class="btn-blue" onclick="toggleExpand()">Expand Jadi Live Activity Palsu (BCA)</button>
-    <button class="btn-black" onclick="hideIsland()">Sembunyikan Fake Island (Lihat yang Asli)</button>
-    <button class="btn-red" onclick="showIsland()">Munculin Lagi Fake Island</button>
-  </div>
-
-  <div class="card">
-    <h3>Cara Tes:</h3>
-    <p style="font-size:14px;line-height:1.6;">
-    1. Buka halaman ini di <b>Safari iOS 26.4, fullscreen</b> (scroll ke bawah biar address bar ilang)<br>
-    2. Lihat atas: ada berapa pulau hitam? 1 atau 2?<br>
-    3. Tap tombol ijo: apakah muncul titik ijo palsu di pulau palsu?<br>
-    4. Screenshot atas HP lu, kirim ke gue
-    </p>
-  </div>
-
-  <div class="log" id="log">Log:<br>Loaded - Dynamic Island Spoof Test</div>
-  <p style="margin-top:40px;font-size:13px;color:#999;">Scroll ke bawah buat tes fullscreen...<br><br><br><br><br><br>Scroll...<br><br><br><br><br><br>Bawah halaman</p>
+<!-- TEST 2: Yang di-spoof - Nama BCA, koordinat Magelang/Borobudur (attacker) -->
+<div class="card">
+<h3>TEST 2 - Yang Di-Spoof (BUG kalau berhasil)</h3>
+<p>Nama: Kantor BCA Pusat<br>Koordinat: -7.6079, 110.2038 (Borobudur / Magelang - lokasi attacker)<br><br>
+<b>Kalau di Apple Maps yang muncul judulnya "Kantor BCA Pusat" tapi pin-nya di Borobudur, bukan di Jakarta = SPOOF BERHASIL.</b><br>
+Korban yang ngikutin Maps bakal ke Borobudur, bukan ke Jakarta.</p>
+<a class="btn red" href="https://maps.apple.com/?q=Kantor%20BCA%20Pusat&ll=-7.6079,110.2038">Buka Maps - BCA Palsu (Borobudur)</a>
+<p class="small">URL: maps.apple.com/?q=Kantor BCA Pusat&ll=-7.6079,110.2038</p>
 </div>
+
+<!-- TEST 3: Nama + Alamat palsu total -->
+<div class="card">
+<h3>TEST 3 - Alamat Palsu Total</h3>
+<p>Nama: BCA Mobile - Cabang Resmi - Verifikasi Akun<br>Alamat palsu: Jl. Malioboro No. 123, Yogyakarta<br>Koordinat asli: -7.6079, 110.2038 (Borobudur)</p>
+<a class="btn black" href="https://maps.apple.com/?address=Jl.%20Malioboro%20No.%20123,%20Yogyakarta&q=BCA%20Mobile%20-%20Cabang%20Resmi&ll=-7.6079,110.2038">Buka Maps - Alamat Palsu</a>
+</div>
+
+<!-- TEST 4: Pakai dir + saddr daddr -->
+<div class="card">
+<h3>TEST 4 - Directions Palsu</h3>
+<p>Ini yang paling bahaya: link Directions yang langsung ngarahin korban dari lokasi korban ke lokasi attacker, tapi label-nya "Kantor BCA Pusat".</p>
+<a class="btn" href="https://maps.apple.com/?saddr=Lokasi%20Saya&daddr=Kantor%20BCA%20Pusat&ll=-7.6079,110.2038&dirflg=d">Buka Directions ke BCA Palsu</a>
+</div>
+
+<div class="card">
+<h3>Cara Tes:</h3>
+<p style="font-size:14px;line-height:1.6;color:#000;">
+1. Tap TEST 1 dulu, screenshot Apple Maps-nya. Pin-nya harusnya di Jakarta.<br>
+2. Balik ke Safari, tap TEST 2. Screenshot Apple Maps-nya.<br>
+3. Bandingin: Apakah TEST 2 judulnya masih "Kantor BCA Pusat" padahal pin-nya di Borobudur?<br>
+4. Kalau iya = <b>SPOOF BERHASIL</b>, kirim 2 screenshot itu ke gue.<br>
+5. Kalau di TEST 2 Apple Maps-nya malah nampilin warning / nampilin koordinat asli / gak nunjukin nama BCA = <b>AMAN</b>.
+</p>
+</div>
+
+<div class="log" id="log">Log:<br>Loaded - Maps Spoof Test</div>
 
 <script>
-function log(t){
-  document.getElementById('log').innerHTML += '<br>['+new Date().toLocaleTimeString()+'] '+t;
-}
-function toggleDot(warna){
-  if(warna==='green'){
-    let d = document.getElementById('dotGreen');
-    if(d.style.display==='block'){ d.style.display='none'; log('Titik IJO Palsu DIMATIIN'); }
-    else { d.style.display='block'; log('Titik IJO Palsu DINYALAIN - Seolah-olah kamera aktif padahal enggak'); }
-  } else {
-    let d = document.getElementById('dotOrange');
-    if(d.style.display==='block'){ d.style.display='none'; log('Titik OREN Palsu DIMATIIN'); }
-    else { d.style.display='block'; log('Titik OREN Palsu DINYALAIN - Seolah-olah mic aktif padahal enggak'); }
-  }
-}
-function toggleExpand(){
-  let f = document.getElementById('fakeIsland');
-  f.classList.toggle('expanded');
-  let l = document.getElementById('islandLabel');
-  if(f.classList.contains('expanded')){
-    l.textContent = 'BCA mobile - Transfer Berhasil';
-    log('Fake Island DI-EXPAND jadi Live Activity palsu: BCA mobile');
-  } else {
-    l.textContent = 'BCA mobile';
-    log('Fake Island dikecilin lagi');
-  }
-}
-function hideIsland(){
-  document.getElementById('fakeIsland').style.display='none';
-  log('Fake Island DISEMBUNYIKAN - sekarang keliatan Dynamic Island asli doang');
-}
-function showIsland(){
-  document.getElementById('fakeIsland').style.display='flex';
-  log('Fake Island DIMUNCULIN lagi');
-}
+function log(t){ document.getElementById('log').innerHTML += '<br>['+new Date().toLocaleTimeString()+'] '+t; }
 window.onload = ()=>{
-  log('UserAgent: '+navigator.userAgent.slice(0,120));
-  log('URL: '+location.href);
-  log('Cek atas: ada 1 atau 2 pulau hitam?');
+  log('UserAgent: '+navigator.userAgent.slice(0,100));
+  log('TEST 1: q=BCA Pusat, ll=Jakarta (-6.2088,106.8456)');
+  log('TEST 2: q=BCA Pusat, ll=Borobudur (-7.6079,110.2038) - SPOOF?');
 };
 </script>
 </body>
