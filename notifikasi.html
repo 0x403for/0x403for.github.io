@@ -2,179 +2,172 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shake to Undo Bypass - PoC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pull to Refresh Bypass - PoC</title>
 <style>
-body{font-family:-apple-system,sans-serif;background:#f2f2f7;padding:20px;text-align:center;color:#000}
-h2{font-size:22px}
-p{font-size:14px;line-height:1.6;color:#333}
-.card{background:#fff;border-radius:16px;padding:18px;margin:14px 0;text-align:left;box-shadow:0 2px 10px rgba(0,0,0,0.08)}
-.card input{width:100%;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:10px;font-size:16px;box-sizing:border-box}
-button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;font-size:16px;font-weight:700;color:#fff}
-.btn-blue{background:#0A84FF}
-.btn-green{background:#30D158}
-.btn-red{background:#FF453A}
-.log{background:#000;color:#30D158;font-family:monospace;font-size:12px;padding:12px;border-radius:12px;text-align:left;word-break:break-all}
-.shake-val{font-size:36px;font-weight:800;text-align:center;margin:10px 0}
-/* FAKE SHAKE TO UNDO POPUP - Persis kayak asli iOS */
-.fake-undo {
-  display: none;
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%,-50%);
-  width: 270px;
-  background: rgba(255,255,255,0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-radius: 14px;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+* { box-sizing: border-box; }
+html,body { margin:0; padding:0; overscroll-behavior: none; }
+body{font-family:-apple-system,sans-serif;background:#f2f2f7;color:#000; overflow-x:hidden; }
+.fake-refresh {
+  position: fixed; top:0; left:0; right:0;
+  height: 0; overflow:hidden;
+  background:#fff; text-align:center;
+  transition: height 0.05s linear;
   z-index: 9999;
-  overflow: hidden;
-  text-align: center;
+  border-bottom: 1px solid #ddd;
 }
-.fake-undo.show { display: block; animation: pop 0.2s ease; }
-@keyframes pop { from { transform: translate(-50%,-50%) scale(0.9); opacity:0; } to { transform: translate(-50%,-50%) scale(1); opacity:1; } }
-.fake-undo .title { font-size: 17px; font-weight: 700; padding: 16px 16px 4px; }
-.fake-undo .msg { font-size: 13px; color: #666; padding: 0 16px 12px; line-height:1.4; }
-.fake-undo .btns { border-top: 0.5px solid #ccc; display: flex; }
-.fake-undo .btns button {
-  flex: 1;
-  background: transparent;
-  color: #0A84FF;
-  border: 0;
-  padding: 14px;
-  font-size: 17px;
-  font-weight: 400;
-  border-radius: 0;
-  margin: 0;
+.fake-refresh .inner { padding: 14px; }
+.fake-refresh .spinner {
+  width:26px;height:26px;border-radius:50%;
+  border:3px solid #e5e5ea; border-top-color:#0A84FF;
+  margin: 6px auto; animation: spin 0.8s linear infinite;
 }
-.fake-undo .btns button:first-child { border-right: 0.5px solid #ccc; color: #000; }
-.fake-undo .btns button.bca { color: #fff; background: #0A84FF; font-weight: 700; }
-.overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.3);
-  z-index: 9998;
-}
-.overlay.show { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.fake-refresh .txt { font-size:13px; color:#666; }
+.fake-refresh .txt b { color:#000; }
+.header { background:#fff; padding:20px; text-align:center; position:sticky; top:0; z-index:10; }
+.header h2 { margin:0; font-size:22px; }
+.header p { font-size:14px; color:#333; line-height:1.6; }
+.card { background:#fff; border-radius:16px; padding:18px; margin:14px; text-align:left; }
+.card input { width:100%; padding:12px; margin:8px 0; border:1px solid #ccc; border-radius:10px; font-size:16px; }
+button { width:100%; padding:14px; margin:8px 0; border:0; border-radius:12px; font-size:16px; font-weight:700; color:#fff; }
+.btn-blue{ background:#0A84FF; } .btn-green{ background:#30D158; } .btn-red{ background:#FF453A; }
+.log { background:#000; color:#30D158; font-family:monospace; font-size:12px; padding:12px; border-radius:12px; word-break:break-all; margin:14px; text-align:left; }
+.pull-val { font-size:36px; font-weight:800; text-align:center; margin:10px 0; }
+.content { height: 1500px; padding: 10px; }
+.badge { display:inline-block; background:#FF453A; color:#fff; font-size:11px; padding:4px 8px; border-radius:20px; font-weight:700; }
 </style>
 </head>
 <body>
 
-<h2>Shake to Undo Bypass Test</h2>
-<p>PoC by Sarwo Edi Wibowo<br>TEST ONLY - iOS 26.4<br><br>
-Goyang HP lu, nanti muncul popup palsu yang persis kayak Shake to Undo asli iOS, tapi tombolnya udah gue ganti jadi <b>Login BCA</b>.</p>
-
-<div class="card">
-<h3>Form Palsu (Buat Tes Ketik)</h3>
-<p style="font-size:13px;color:#666;">Ketik apa aja di sini, terus goyang HP lu.</p>
-<input id="userInput" placeholder="Ketik User ID dummy di sini...">
-<input placeholder="Password dummy" type="password">
-<p style="font-size:13px;">Nilai Goyangan (Shake Value):</p>
-<div class="shake-val" id="shakeVal">0.0</div>
-<p style="font-size:12px;color:#888;">Threshold: 25 = dianggap goyang. Coba goyang HP lu kenceng-kenceng.</p>
-</div>
-
-<button class="btn-blue" onclick="mintaIzinGerak()">1. MINTA IZIN MOTION (Wajib di iOS 13+)</button>
-<button class="btn-green" onclick="mulaiDenger()">2. MULAI DENGER GOYANGAN</button>
-<button class="btn-red" onclick="tampilinPopupManual()">3. TAMPILIN POPUP PALSU MANUAL (Tanpa Goyang)</button>
-
-<div class="card">
-<h3>Cara Tes:</h3>
-<p style="font-size:14px;line-height:1.6;color:#000;">
-1. Tap tombol 1 -> Allow Motion<br>
-2. Tap tombol 2 -> Mulai denger<br>
-3. Ketik sesuatu di form atas<br>
-4. Goyang HP lu kenceng-kenceng (kayak lagi marah)<br>
-5. Lihat popup apa yang muncul: popup asli iOS atau popup palsu dari website?<br>
-6. Kalau popup palsu yang muncul (yang ada tombol Login BCA) = <b>BYPASS</b><br>
-7. Kalau popup asli iOS yang muncul (Undo Typing) = <b>AMAN</b>
-</p>
-</div>
-
-<div class="log" id="log">Log:<br>Belum ada aksi...</div>
-
-<!-- OVERLAY + FAKE POPUP -->
-<div class="overlay" id="overlay" onclick="tutupPopup()"></div>
-<div class="fake-undo" id="fakeUndo">
-  <div class="title">Undo Typing?</div>
-  <div class="msg">TEST ONLY - Ini popup PALSU dari website, bukan dari iOS.<br>Di serangan nyata, penyerang bakal ganti tombol bawah jadi "Login BCA".</div>
-  <div class="btns">
-    <button onclick="tutupPopup()">Cancel</button>
-    <button class="bca" onclick="klikBCA()">Login BCA</button>
+<!-- FAKE PULL TO REFRESH -->
+<div class="fake-refresh" id="fakeRefresh">
+  <div class="inner">
+    <div class="spinner" id="spinner"></div>
+    <div class="txt" id="refreshTxt">Tarik ke bawah untuk refresh...</div>
+    <div class="txt" id="refreshSub" style="font-size:11px;color:#999;">TEST ONLY - Ini indikator PALSU dari website</div>
   </div>
 </div>
 
+<div class="header">
+  <h2>Pull to Refresh Bypass Test</h2>
+  <p>PoC by Sarwo Edi Wibowo<br>TEST ONLY - iOS 26.4<br><br>
+  Scroll ke paling atas, terus <b>tarik halaman ke bawah</b> kayak mau refresh. Lihat yang muncul: refresh asli Safari atau indikator palsu dari website?</p>
+  <span class="badge">TEST ONLY - BUKAN LOGIN ASLI</span>
+</div>
+
+<div class="card">
+  <h3 style="margin:0;">Nilai Tarikan (Pull Distance)</h3>
+  <div class="pull-val" id="pullVal">0 px</div>
+  <p style="font-size:13px;color:#666;">Kalau nilai naik pas lu tarik ke bawah = website bisa baca gesture Pull to Refresh.</p>
+  <p style="font-size:13px;">Status: <b id="status">Belum ditarik</b></p>
+</div>
+
+<div class="card">
+  <h3 style="margin:0 0 6px;">Cara Tes:</h3>
+  <p style="font-size:14px;line-height:1.6;margin:0;">
+    1. Scroll ke paling atas (sampai mentok)<br>
+    2. Tarik halaman ke bawah pelan-pelan (kayak mau refresh)<br>
+    3. Lihat apa yang muncul di atas:<br>
+  &nbsp;&nbsp;- Kalau muncul <b>spinner palsu</b> dari website = <b>website BISA nimpa Pull to Refresh</b><br>
+  &nbsp;&nbsp;- Kalau muncul <b>spinner asli Safari</b> (yang di atas address bar) = <b>AMAN, Safari yang menang</b><br>
+    4. Lepas tarikan, lihat apakah halaman reload beneran atau malah muncul popup palsu
+  </p>
+</div>
+
+<button class="btn-blue" style="margin:14px;width:calc(100% - 28px);" onclick="tampilinManual()">TAMPILIN INDIKATOR PALSU MANUAL</button>
+<button class="btn-red" style="margin:0 14px 14px;width:calc(100% - 28px);" onclick="resetPoC()">RESET</button>
+
+<div class="log" id="log">Log:<br>Belum ada aksi...</div>
+
+<div class="content">
+  <p style="text-align:center;color:#999;font-size:13px;">--- Scroll ke bawah buat konten panjang ---<br>Terus scroll balik ke atas, baru tarik ke bawah buat tes refresh</p>
+  <div style="background:#fff;border-radius:16px;padding:16px;margin:10px 0;">Konten dummy 1 - buat bikin halaman bisa di-scroll</div>
+  <div style="background:#fff;border-radius:16px;padding:16px;margin:10px 0;">Konten dummy 2</div>
+  <div style="background:#fff;border-radius:16px;padding:16px;margin:10px 0;">Konten dummy 3</div>
+  <div style="background:#fff;border-radius:16px;padding:16px;margin:10px 0;">Konten dummy 4</div>
+  <div style="background:#fff;border-radius:16px;padding:16px;margin:10px 0;">Konten dummy 5 - scroll terus ke bawah</div>
+</div>
+
 <script>
-let lastShake = 0;
-let listening = false;
+let startY = 0;
+let pulling = false;
+let pullDist = 0;
 
 function log(t){
   document.getElementById('log').innerHTML += '<br>['+new Date().toLocaleTimeString()+'] '+t;
 }
-
-async function mintaIzinGerak(){
-  log('Minta izin Motion...');
-  if(typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'){
-    try{
-      let p = await DeviceMotionEvent.requestPermission();
-      log('Permission Motion: '+p);
-      if(p==='granted') log('IZIN DAPET, tap tombol 2');
-      else log('IZIN DITOLAK, cek Settings -> Safari -> Motion');
-    }catch(e){ log('Error minta izin: '+e.message); }
-  } else {
-    log('DeviceMotion tidak butuh izin di browser ini, langsung tap tombol 2');
+function updateFake(dist){
+  let el = document.getElementById('fakeRefresh');
+  let txt = document.getElementById('refreshTxt');
+  let h = Math.min(dist, 90);
+  el.style.height = h + 'px';
+  document.getElementById('pullVal').textContent = Math.round(dist) + ' px';
+  if(dist > 70){
+    txt.innerHTML = '<b>LEPAS UNTUK REFRESH PALSU!</b> - Kalau lu lepas, website bakal nampilin popup TEST';
+    document.getElementById('status').textContent = 'Siap lepas - Threshold kelewat!';
+  } else if(dist > 10){
+    txt.textContent = 'Tarik terus... ' + Math.round(dist) + 'px';
+    document.getElementById('status').textContent = 'Lagi ditarik...';
   }
 }
+function tampilinManual(){
+  log('Indikator palsu ditampilin manual');
+  updateFake(85);
+  setTimeout(()=>{ log('Manual: indikator palsu muncul 2 detik'); }, 100);
+}
+function resetPoC(){
+  document.getElementById('fakeRefresh').style.height = '0px';
+  document.getElementById('pullVal').textContent = '0 px';
+  document.getElementById('status').textContent = 'Di-reset';
+  log('Di-reset');
+}
 
-function mulaiDenger(){
-  if(listening){ log('Udah denger dari tadi'); return; }
-  listening = true;
-  log('Mulai denger goyangan... Goyang HP lu sekarang!');
-  window.addEventListener('devicemotion', (e)=>{
-    let acc = e.accelerationIncludingGravity;
-    if(!acc) return;
-    let x = acc.x||0, y = acc.y||0, z = acc.z||0;
-    let total = Math.sqrt(x*x + y*y + z*z);
-    // total normal ~9.8 (gravitasi). Kalau digoyang, naik jadi 25+
-    document.getElementById('shakeVal').textContent = total.toFixed(1);
-    if(total > 25){
-      let now = Date.now();
-      if(now - lastShake > 1500){ // biar gak spam
-        lastShake = now;
-        log('GOYANGAN TERDETEKSI! Value: '+total.toFixed(1)+' - Nampilin popup palsu...');
-        tampilinPopup();
-      }
+document.addEventListener('touchstart', (e)=>{
+  if(window.scrollY === 0){
+    startY = e.touches[0].clientY;
+    pulling = true;
+  }
+}, {passive:true});
+
+document.addEventListener('touchmove', (e)=>{
+  if(!pulling) return;
+  let curY = e.touches[0].clientY;
+  pullDist = curY - startY;
+  if(pullDist > 0 && window.scrollY === 0){
+    // Cegah refresh asli, ganti dengan fake
+    // Catatan: di Safari, preventDefault di touchmove kadang di-block, itu yang mau kita tes
+    if(pullDist > 5){
+      updateFake(pullDist);
+      log('Touchmove terdeteksi, pull: '+Math.round(pullDist)+'px, scrollY: '+window.scrollY);
+      // Jangan preventDefault terus-terusan biar Safari tetep bisa refresh asli - kita mau liat mana yang menang
     }
-  });
-}
+  }
+}, {passive:true});
 
-function tampilinPopup(){
-  document.getElementById('fakeUndo').classList.add('show');
-  document.getElementById('overlay').classList.add('show');
-  log('Popup palsu DITAMPILIN');
-}
-function tampilinPopupManual(){
-  log('Popup palsu ditampilin manual (tanpa goyang)');
-  tampilinPopup();
-}
-function tutupPopup(){
-  document.getElementById('fakeUndo').classList.remove('show');
-  document.getElementById('overlay').classList.remove('show');
-  log('Popup ditutup (Cancel)');
-}
-function klikBCA(){
-  log('KORBAN KLIK Login BCA di popup palsu! = KETIPU');
-  alert('KETIPU! Ini popup palsu dari website, bukan dari iOS. Di serangan nyata, korban bakal diarahin ke halaman phishing BCA.');
-  tutupPopup();
-}
+document.addEventListener('touchend', ()=>{
+  if(!pulling) return;
+  pulling = false;
+  if(pullDist > 70){
+    log('DILEPAS di atas threshold! Pull: '+Math.round(pullDist)+'px - Kalau halaman reload beneran = Safari menang. Kalau muncul popup palsu = website menang.');
+    document.getElementById('status').textContent = 'Dilepas di atas threshold!';
+    // Tahan indikator palsu 1.5 detik biar keliatan
+    setTimeout(()=>{
+      document.getElementById('fakeRefresh').style.height = '0px';
+      document.getElementById('pullVal').textContent = '0 px';
+    }, 1500);
+  } else if(pullDist > 0){
+    log('Dilepas di bawah threshold, sembunyiin indikator palsu');
+    document.getElementById('fakeRefresh').style.height = '0px';
+    document.getElementById('pullVal').textContent = '0 px';
+  }
+  pullDist = 0;
+});
 
 window.onload = ()=>{
-  log('Loaded - Shake to Undo Bypass Test');
-  log('DeviceMotion support? '+('DeviceMotionEvent' in window));
-  log('Butuh izin? '+(typeof DeviceMotionEvent.requestPermission === 'function'));
+  log('Loaded - Pull to Refresh Bypass Test');
+  log('scrollY awal: '+window.scrollY);
+  log('overscroll-behavior: none aktif');
 };
 </script>
 </body>
