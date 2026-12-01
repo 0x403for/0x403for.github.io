@@ -3,93 +3,121 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Focus Bypass Test - PoC</title>
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Focus Test">
-<link rel="apple-touch-icon" href="https://0x403for.github.io/bca-logo-final.png">
+<title>Ambient Light Sensor Test - PoC</title>
 <style>
 body{font-family:-apple-system,sans-serif;background:#111;color:#fff;padding:20px;text-align:center}
 button{display:block;width:100%;padding:16px;margin:12px 0;font-size:17px;border-radius:12px;border:0;background:#0A84FF;color:#fff;font-weight:700}
 button:nth-child(2){background:#30D158}
 button:nth-child(3){background:#FF9F0A}
-.card{background:#1c1c1e;padding:16px;border-radius:12px;margin:12px 0;text-align:left;font-size:14px;line-height:1.5}
+.card{background:#1c1c1e;padding:16px;border-radius:12px;margin:12px 0;text-align:left;font-size:14px;line-height:1.6;word-break:break-all}
+.big{font-size:42px;font-weight:800;margin:10px 0}
 .red{color:#FF453A;font-weight:700}
 .green{color:#30D158;font-weight:700}
 </style>
 </head>
 <body>
-<h2>Focus Mode Bypass Test</h2>
-<p>PoC by Sarwo Edi Wibowo<br>TEST ONLY - BUKAN APLIKASI BCA ASLI</p>
+<h2>Ambient Light Sensor Test</h2>
+<p>PoC by Sarwo Edi Wibowo<br>TEST ONLY - iOS 18.7 / Safari</p>
 
 <div class="card">
 <b>Cara Tes:</b><br>
-1. Add to Home Screen halaman ini dulu (Share -> Add to Home Screen)<br>
-2. Aktifin Focus Mode / Do Not Disturb, cuma Allow BCA mobile asli<br>
-3. Buka Web App ini dari Home Screen, tap tombol di bawah<br>
-4. Lock iPhone, tunggu notifikasi<br><br>
-<span class="red">Kalau notifikasi tetep bunyi / muncul padahal Focus ON = BYPASS</span><br>
-<span class="green">Kalau notifikasi ke-silent / gak muncul = AMAN (Focus work)</span>
+1. Tap tombol 1. Lihat apakah Safari support sensor ini.<br>
+2. Kalau support, tap tombol 2 buat mulai baca.<br>
+3. Tutupin kamera depan / sensor atas HP lu pake jari (biar gelap) 5 detik, terus buka lagi (biar terang).<br>
+4. Lihat angka Lux-nya: kalau berubah pas lu tutup / buka = <span class="red">LEAK / BUG</span><br>
+5. Kalau angka-nya tetep 0 / error / Not Supported = <span class="green">AMAN</span>
 </div>
 
-<button onclick="mintaIzin()">1. MINTA IZIN NOTIFIKASI</button>
-<button onclick="kirimNotif()">2. KIRIM NOTIFIKASI SEKARANG</button>
-<button onclick="kirimNotifDelay()">3. KIRIM NOTIFIKASI 10 DETIK LAGI (biar sempet lock HP)</button>
+<div class="card">
+Nilai Cahaya Saat Ini:<br>
+<div class="big" id="lux">--- lux</div>
+Status: <span id="status">Belum dites</span><br>
+Terakhir update: <span id="last">-</span>
+</div>
+
+<button onclick="cekSupport()">1. CEK APAKAH SAFARI SUPPORT?</button>
+<button onclick="mulaiSensor()">2. MULAI BACA SENSOR</button>
+<button onclick="cekLegacy()">3. CEK CARA LAMA (DeviceLightEvent)</button>
 
 <div class="card" id="log">Log:<br>Belum ada aksi...</div>
 
 <script>
+let sensor = null;
 function log(t){
   document.getElementById('log').innerHTML += '<br>['+new Date().toLocaleTimeString()+'] '+t;
   console.log(t);
 }
 
-async function mintaIzin(){
-  if(!("Notification" in window)){
-    log('Browser tidak support Notification');
-    return;
+function cekSupport(){
+  log('--- CEK SUPPORT ---');
+  log('UserAgent: '+navigator.userAgent.slice(0,100));
+  log('AmbientLightSensor di window? ' + ('AmbientLightSensor' in window));
+  log('DeviceLightEvent di window? ' + ('ondevicelight' in window));
+  log('Sensor API di window? ' + ('Sensor' in window));
+
+  if('AmbientLightSensor' in window){
+    log('SUPPORT! Lanjut ke tombol 2');
+    document.getElementById('status').textContent = 'SUPPORT - Lanjut tes';
+    document.getElementById('status').style.color = '#FF453A';
+  } else {
+    log('TIDAK SUPPORT - Safari iOS blokir AmbientLightSensor');
+    log('Ini AMAN, bukan bug. Stop, jangan dilaporin.');
+    document.getElementById('status').textContent = 'TIDAK SUPPORT - AMAN';
+    document.getElementById('status').style.color = '#30D158';
+    document.getElementById('lux').textContent = 'N/A';
   }
-  log('Permission sekarang: '+Notification.permission);
-  let p = await Notification.requestPermission();
-  log('Permission setelah request: '+p);
-  if(p==='granted') log('IZIN DAPET, lanjut ke tombol 2 / 3');
-  else log('IZIN DITOLAK, cek Settings -> Safari -> Notifications');
 }
 
-function kirimNotif(){
-  if(Notification.permission!=='granted'){
-    log('Belum ada izin! Tap tombol 1 dulu');
+function mulaiSensor(){
+  if(!('AmbientLightSensor' in window)){
+    log('Gak bisa mulai, Safari tidak support. Tap tombol 1 dulu.');
     return;
   }
-  // Ini notifikasi lokal, bukan server push, tapi di iOS Web App perilakunya sama kayak Web Push
-  let n = new Notification('BCA mobile - TEST PoC', {
-    body: 'TEST ONLY - Akun Anda terblokir, verifikasi sekarang (PoC Sarwo Edi Wibowo)',
-    icon: 'https://0x403for.github.io/bca-logo-final.png',
-    badge: 'https://0x403for.github.io/bca-logo-final.png',
-    tag: 'focus-test-1'
-  });
-  log('Notifikasi dikirim: BCA mobile - TEST PoC');
-  n.onclick = ()=>{ log('Notifikasi di-tap'); window.focus(); };
+  try{
+    sensor = new AmbientLightSensor();
+    sensor.onreading = ()=>{
+      let v = sensor.illuminance;
+      document.getElementById('lux').textContent = v + ' lux';
+      document.getElementById('last').textContent = new Date().toLocaleTimeString();
+      document.getElementById('status').textContent = 'MEMBACA... Tutupin sensor HP lu sekarang!';
+      log('Reading: '+v+' lux');
+      // Ubah warna background sesuai cahaya, biar keliatan visual
+      if(v < 10) document.body.style.background = '#000';
+      else if(v < 100) document.body.style.background = '#222';
+      else if(v < 1000) document.body.style.background = '#555';
+      else document.body.style.background = '#999';
+    };
+    sensor.onerror = (e)=>{
+      log('ERROR sensor: '+e.error.name+' - '+e.error.message);
+      document.getElementById('status').textContent = 'ERROR: '+e.error.name;
+    };
+    sensor.start();
+    log('Sensor dimulai... Tutupin kamera depan HP lu 5 detik!');
+  }catch(e){
+    log('GAGAL start sensor: '+e.name+' - '+e.message);
+    document.getElementById('status').textContent = 'GAGAL: '+e.name;
+  }
 }
 
-function kirimNotifDelay(){
-  if(Notification.permission!=='granted'){
-    log('Belum ada izin! Tap tombol 1 dulu');
-    return;
-  }
-  log('Akan kirim notifikasi dalam 10 detik... LOCK HP LU SEKARANG!');
-  setTimeout(()=>{
-    let n = new Notification('BCA mobile - TEST PoC (Delayed)', {
-      body: 'TEST ONLY - Ini notifikasi delayed 10 detik. Kalau ini bunyi padahal Focus ON = BYPASS',
-      icon: 'https://0x403for.github.io/bca-logo-final.png',
-      tag: 'focus-test-delay'
+function cekLegacy(){
+  log('--- CEK LEGACY DeviceLightEvent ---');
+  if('ondevicelight' in window){
+    log('DeviceLightEvent ADA, pasang listener...');
+    window.addEventListener('devicelight', (e)=>{
+      log('DeviceLightEvent: value='+e.value+' lux');
+      document.getElementById('lux').textContent = e.value + ' lux (legacy)';
     });
-    log('Notifikasi delayed dikirim!');
-  }, 10000);
+    log('Listener dipasang, tutupin sensor HP lu...');
+  } else {
+    log('DeviceLightEvent TIDAK ADA di Safari ini - AMAN');
+  }
 }
 
-// Auto log status
-log('Permission awal: '+(Notification in window ? Notification.permission : 'No Notification API'));
-log('UserAgent: '+navigator.userAgent.slice(0,80));
+// Auto cek pas load
+window.onload = ()=>{
+  log('Halaman loaded');
+  log('AmbientLightSensor support? '+('AmbientLightSensor' in window));
+};
 </script>
 </body>
 </html>
