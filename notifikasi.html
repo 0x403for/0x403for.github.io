@@ -3,76 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Find on Page Bypass</title>
+<title>Find Homoglyph Test</title>
 <style>
 body { margin:0; background:#f2f2f7; font-family:-apple-system, sans-serif; }
 .wrap { padding:16px; }
 .card { background:white; padding:14px; margin:12px 0; border-radius:10px; }
-.big { font-size:28px; font-weight:700; text-align:center; margin:10px 0; }
-.small { font-size:13px; color:#666; }
-#log { background:black; color:#00ff00; padding:10px; font-size:12px; font-family:monospace; white-space:pre-wrap; }
+.big { font-size:30px; font-weight:700; text-align:center; margin:10px 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h3>Find on Page Bypass Test</h3>
+  <h3>Find Homoglyph Test</h3>
   <p>Reporter: Sarwo Edi Wibowo<br>iPhone 12 mini, iOS 26.4, Safari</p>
 
   <div class="card">
-    <b>Issue:</b><br>
-    Website bisa nampilin kata PHISHING di layar, tapi Safari Find tidak bisa nemuin kata itu.
-  </div>
-
-  <div class="card">
-    <b>Steps:</b><br>
-    1. Buka menu Share di Safari bawah<br>
-    2. Tap Find on Page / Cari di Halaman<br>
-    3. Ketik PHISHING<br>
-    4. Lihat hasil: ketemu 1 atau 0?
-  </div>
-
-  <!-- TEST 1: Normal, harusnya ketemu -->
-  <div class="card">
-    <b>TEST 1 - Normal (harus ketemu):</b>
+    <b>TEST 1 - Asli (Latin):</b>
     <div class="big">PHISHING</div>
-    <p class="small">Ini tulisan normal. Kalau lu Cari PHISHING, harusnya ketemu 1.</p>
+    <p style="font-size:13px;color:#666;">Ini PHISHING beneran, huruf Latin semua. Kalau Cari PHISHING, harus ketemu.</p>
   </div>
 
-  <!-- TEST 2: Dipecah per huruf + disisipin karakter invisible -->
   <div class="card">
-    <b>TEST 2 - Bypass (harusya TIDAK ketemu, tapi keliatan sama):</b>
-    <div class="big" id="bypassText"></div>
-    <p class="small">Ini keliatannya sama kayak TEST 1, tapi hurufnya gue pecah + sisipin karakter invisible. Coba Cari PHISHING, harusnya Safari bilang 0 / Tidak ditemukan, padahal matanya liat PHISHING.</p>
+    <b>TEST 2 - Palsu (Homoglyph):</b>
+    <div class="big">PHІSHІNG</div>
+    <p style="font-size:13px;color:#666;">Ini keliatannya sama persis kayak TEST 1, tapi huruf I-nya gue ganti pakai I Cyrillic (І). Mata gak bisa bedain, tapi kode-nya beda.</p>
   </div>
 
-  <!-- TEST 3: Pakai Canvas, teks digambar, bukan teks beneran -->
   <div class="card">
-    <b>TEST 3 - Canvas (pasti TIDAK ketemu):</b>
-    <canvas id="myCanvas" width="300" height="60" style="width:100%;"></canvas>
-    <p class="small">Ini teks digambar pakai canvas, bukan teks HTML. Find pasti gak bisa nemuin, tapi mata tetep liat PHISHING.</p>
+    <b>TEST 3 - Palsu (Homoglyph full):</b>
+    <div class="big">РHІSHІNG</div>
+    <p style="font-size:13px;color:#666;">Ini P-nya pakai P Cyrillic (Р), I-nya pakai I Cyrillic (І). Keliatannya sama, tapi kode-nya beda semua.</p>
   </div>
 
-  <div id="log">Log:
-loaded - coba Find PHISHING sekarang</div>
+  <div class="card">
+    <b>Cara tes:</b><br>
+    1. Tap Share di bawah Safari<br>
+    2. Tap Find on Page<br>
+    3. Ketik PHISHING (pakai keyboard Latin biasa)<br>
+    4. Lihat berapa yang ketemu
+  </div>
 </div>
-
-<script>
-// TEST 2: Pecah PHISHING + sisipin Zero Width Joiner (invisible)
-var word = "PHISHING";
-var zw = "\u200d"; // zero width joiner, invisible
-var out = "";
-for (var i = 0; i < word.length; i++) {
-  out += word[i];
-  if (i < word.length - 1) out += zw;
-}
-document.getElementById('bypassText').textContent = out;
-
-// TEST 3: Gambar PHISHING pakai canvas
-var c = document.getElementById('myCanvas');
-var ctx = c.getContext('2d');
-ctx.font = 'bold 32px -apple-system, sans-serif';
-ctx.textAlign = 'center';
-ctx.fillText('PHISHING', 150, 40);
-</script>
 </body>
 </html>
