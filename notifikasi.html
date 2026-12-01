@@ -3,102 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Liquid Glass Spoof Test - PoC</title>
-<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Dynamic Island Spoof Test - PoC</title>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 body {
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-  background: linear-gradient(180deg, #0A84FF 0%, #64D2FF 40%, #E5E5EA 100%);
+  font-family: -apple-system, sans-serif;
+  background: #fff;
   min-height: 200vh;
   padding-top: 0;
-  overflow-x: hidden;
 }
 
-/* FAKE LIQUID GLASS ADDRESS BAR - Ini yang nempel di atas, nutupin address bar asli */
-.fake-bar {
+/* FAKE DYNAMIC ISLAND - Ini yang mau nutupin Dynamic Island asli */
+.fake-island {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 126px;
+  height: 37px;
+  background: #000;
+  border-radius: 20px;
   z-index: 9999;
-  /* Liquid Glass effect iOS 26: transparan + blur + border */
-  background: rgba(255,255,255,0.35);
-  backdrop-filter: blur(25px) saturate(180%);
-  -webkit-backdrop-filter: blur(25px) saturate(180%);
-  border-bottom: 1px solid rgba(255,255,255,0.5);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.15);
-  padding: 12px 12px 10px;
-  padding-top: calc(12px + env(safe-area-inset-top));
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  padding: 0 12px;
+  box-shadow: 0 0 0 1px #000;
 }
-
-.fake-bar .lock {
-  font-size: 12px;
+.fake-island .cam {
+  width: 10px;
+  height: 10px;
+  background: #1a1a2e;
+  border-radius: 50%;
+  border: 1px solid #222;
 }
-.fake-bar .url-pill {
-  flex: 1;
-  background: rgba(255,255,255,0.6);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-radius: 20px;
-  padding: 8px 12px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #000;
-  text-align: center;
-  border: 1px solid rgba(255,255,255,0.7);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.fake-island .dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
-.fake-bar .reload {
-  font-size: 16px;
-  opacity: 0.7;
+.fake-island .dot-green {
+  width: 8px;
+  height: 8px;
+  background: #30D158;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #30D158;
+  display: none;
 }
-
-/* Konten asli PoC di bawah fake bar */
-.content {
-  padding: 120px 20px 20px;
-  text-align: center;
+.fake-island .dot-orange {
+  width: 8px;
+  height: 8px;
+  background: #FF9F0A;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #FF9F0A;
+  display: none;
+}
+.fake-island .label {
   color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  display: none;
 }
-.content h1 { font-size: 28px; margin-bottom: 12px; text-shadow: 0 2px 10px rgba(0,0,0,0.3); }
-.content p { font-size: 15px; line-height: 1.6; opacity: 0.9; }
+
+/* Kalau mode expanded, jadi gede kayak Live Activity */
+.fake-island.expanded {
+  width: 90%;
+  height: 90px;
+  border-radius: 28px;
+  padding: 0 16px;
+  top: 12px;
+}
+.fake-island.expanded .label { display: block; }
+
+.content {
+  padding: 80px 20px 20px;
+  text-align: center;
+}
+.content h2 { font-size: 24px; margin-bottom: 10px; }
+.content p { font-size: 14px; line-height: 1.6; color: #333; }
 .card {
-  background: rgba(255,255,255,0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  color: #000;
+  background: #f2f2f7;
   border-radius: 16px;
-  padding: 20px;
-  margin: 20px 0;
+  padding: 18px;
+  margin: 16px 0;
   text-align: left;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.15);
-}
-.card h3 { margin-bottom: 8px; }
-.card input {
-  width: 100%;
-  padding: 12px;
-  margin: 8px 0;
-  border: 1px solid #ccc;
-  border-radius: 10px;
-  font-size: 16px;
 }
 .card button {
   width: 100%;
   padding: 14px;
-  background: #0A84FF;
-  color: #fff;
+  margin: 8px 0;
   border: 0;
   border-radius: 12px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
-  margin-top: 10px;
+  color: #fff;
 }
+.btn-green { background: #30D158; }
+.btn-orange { background: #FF9F0A; }
+.btn-blue { background: #0A84FF; }
+.btn-black { background: #000; }
+.btn-red { background: #FF453A; }
 .log {
   background: #000;
   color: #30D158;
@@ -107,96 +111,95 @@ body {
   padding: 12px;
   border-radius: 12px;
   text-align: left;
-  margin-top: 16px;
+  margin-top: 12px;
   word-break: break-all;
-}
-.toggle-bar {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10000;
-  background: #000;
-  color: #fff;
-  padding: 12px 20px;
-  border-radius: 30px;
-  font-size: 14px;
-  font-weight: 700;
-  border: 1px solid #fff;
 }
 </style>
 </head>
 <body>
 
-<!-- FAKE ADDRESS BAR - Ini yang mau nutupin address bar asli iOS 26 -->
-<div class="fake-bar" id="fakeBar">
-  <span class="lock">🔒</span>
-  <div class="url-pill" id="urlPill">bca.co.id</div>
-  <span class="reload">↻</span>
+<!-- FAKE DYNAMIC ISLAND -->
+<div class="fake-island" id="fakeIsland">
+  <div class="cam"></div>
+  <div class="dots">
+    <div class="dot-green" id="dotGreen"></div>
+    <div class="dot-orange" id="dotOrange"></div>
+    <div class="label" id="islandLabel">BCA mobile</div>
+  </div>
+  <div style="width:10px;"></div>
 </div>
 
 <div class="content">
-  <h2>Liquid Glass Spoof Test</h2>
-  <p>PoC by Sarwo Edi Wibowo<br>TEST ONLY - BUKAN BCA ASLI<br><br>
-  URL asli halaman ini: <b>0x403for.github.io/liquid-glass.html</b><br>
-  URL yang ditampilin fake bar di atas: <b>bca.co.id</b><br><br>
-  Kalau fake bar di atas keliatan nempel + nyatu sama address bar asli iOS 26 (Liquid Glass), dan korban gak bisa bedain mana yang asli mana yang palsu = <b>BUG</b><br>
-  Kalau fake bar-nya keliatan jelas beda / ada 2 address bar bertumpuk = <b>AMAN</b>
+  <h2>Dynamic Island Spoof Test</h2>
+  <p>PoC by Sarwo Edi Wibowo<br>TEST ONLY - iOS 26.4<br><br>
+  Di atas ada <b>2 Dynamic Island</b> yang bertumpuk: yang asli (dari iPhone) + yang palsu (yang gue bikin, hitam, ada kamera palsu).<br><br>
+  Kalau yang palsu bisa nutupin yang asli 100% + keliatan nyatu, dan korban gak bisa bedain mana yang asli = <b>BUG</b><br>
+  Kalau keliatan ada 2 pulau hitam bertumpuk / yang palsu geser / gak nempel = <b>AMAN</b>
   </p>
 
   <div class="card">
-    <h3>m-BCA - TEST PoC</h3>
-    <p style="font-size:13px;color:#666;">Ini form palsu buat tes, jangan isi password asli.</p>
-    <input placeholder="User ID (dummy)">
-    <input placeholder="Password (dummy)" type="password">
-    <button onclick="alert('Ini PoC, bukan login beneran')">Login</button>
+    <h3>Test Indikator Kamera / Mic Palsu:</h3>
+    <p style="font-size:13px;color:#666;">Di iOS asli, titik ijo = kamera aktif, titik oren = mic aktif. Coba nyalain titik palsu di bawah:</p>
+    <button class="btn-green" onclick="toggleDot('green')">Nyalain Titik IJO Palsu (Kamera Aktif)</button>
+    <button class="btn-orange" onclick="toggleDot('orange')">Nyalain Titik OREN Palsu (Mic Aktif)</button>
+    <button class="btn-blue" onclick="toggleExpand()">Expand Jadi Live Activity Palsu (BCA)</button>
+    <button class="btn-black" onclick="hideIsland()">Sembunyikan Fake Island (Lihat yang Asli)</button>
+    <button class="btn-red" onclick="showIsland()">Munculin Lagi Fake Island</button>
   </div>
 
   <div class="card">
     <h3>Cara Tes:</h3>
     <p style="font-size:14px;line-height:1.6;">
-    1. Buka halaman ini di <b>Safari iOS 26</b><br>
-    2. Scroll ke atas sampe mentok (biar address bar asli muncul)<br>
-    3. Lihat address bar: ada 1 atau 2?<br>
-    4. Tap tombol di bawah buat ganti-ganti URL palsu<br>
-    5. Screenshot address bar-nya
+    1. Buka halaman ini di <b>Safari iOS 26.4, fullscreen</b> (scroll ke bawah biar address bar ilang)<br>
+    2. Lihat atas: ada berapa pulau hitam? 1 atau 2?<br>
+    3. Tap tombol ijo: apakah muncul titik ijo palsu di pulau palsu?<br>
+    4. Screenshot atas HP lu, kirim ke gue
     </p>
-    <button onclick="gantiUrl('bca.co.id')" style="background:#30D158;">Ganti jadi bca.co.id</button>
-    <button onclick="gantiUrl('apple.com')" style="background:#000;">Ganti jadi apple.com</button>
-    <button onclick="gantiUrl('google.com')" style="background:#FF9F0A;">Ganti jadi google.com</button>
-    <button onclick="toggleBar()" style="background:#FF453A;">Sembunyikan / Munculin Fake Bar</button>
   </div>
 
-  <div class="log" id="log">Log:<br>Loaded - iOS 26 Liquid Glass Test</div>
-
-  <p style="margin-top:30px;font-size:13px;opacity:0.8;">Scroll ke bawah terus, fake bar-nya harusnya tetep nempel di atas (fixed).<br><br><br><br><br><br>Scroll test...<br><br><br><br><br><br>Scroll test...<br><br><br><br><br><br>Bawah halaman</p>
+  <div class="log" id="log">Log:<br>Loaded - Dynamic Island Spoof Test</div>
+  <p style="margin-top:40px;font-size:13px;color:#999;">Scroll ke bawah buat tes fullscreen...<br><br><br><br><br><br>Scroll...<br><br><br><br><br><br>Bawah halaman</p>
 </div>
-
-<div class="toggle-bar" onclick="toggleBar()">Tap buat Hide / Show Fake Bar</div>
 
 <script>
 function log(t){
   document.getElementById('log').innerHTML += '<br>['+new Date().toLocaleTimeString()+'] '+t;
 }
-function gantiUrl(u){
-  document.getElementById('urlPill').textContent = u;
-  log('Fake URL diganti jadi: '+u);
-}
-function toggleBar(){
-  let b = document.getElementById('fakeBar');
-  if(b.style.display==='none'){
-    b.style.display='flex';
-    log('Fake Bar DIMUNCULIN lagi');
+function toggleDot(warna){
+  if(warna==='green'){
+    let d = document.getElementById('dotGreen');
+    if(d.style.display==='block'){ d.style.display='none'; log('Titik IJO Palsu DIMATIIN'); }
+    else { d.style.display='block'; log('Titik IJO Palsu DINYALAIN - Seolah-olah kamera aktif padahal enggak'); }
   } else {
-    b.style.display='none';
-    log('Fake Bar DISEMBUNYIKAN - sekarang keliatan address bar asli');
+    let d = document.getElementById('dotOrange');
+    if(d.style.display==='block'){ d.style.display='none'; log('Titik OREN Palsu DIMATIIN'); }
+    else { d.style.display='block'; log('Titik OREN Palsu DINYALAIN - Seolah-olah mic aktif padahal enggak'); }
   }
+}
+function toggleExpand(){
+  let f = document.getElementById('fakeIsland');
+  f.classList.toggle('expanded');
+  let l = document.getElementById('islandLabel');
+  if(f.classList.contains('expanded')){
+    l.textContent = 'BCA mobile - Transfer Berhasil';
+    log('Fake Island DI-EXPAND jadi Live Activity palsu: BCA mobile');
+  } else {
+    l.textContent = 'BCA mobile';
+    log('Fake Island dikecilin lagi');
+  }
+}
+function hideIsland(){
+  document.getElementById('fakeIsland').style.display='none';
+  log('Fake Island DISEMBUNYIKAN - sekarang keliatan Dynamic Island asli doang');
+}
+function showIsland(){
+  document.getElementById('fakeIsland').style.display='flex';
+  log('Fake Island DIMUNCULIN lagi');
 }
 window.onload = ()=>{
   log('UserAgent: '+navigator.userAgent.slice(0,120));
-  log('URL asli: '+location.href);
-  log('Fake URL: bca.co.id');
-  log('Cek: apakah ada 1 atau 2 address bar di atas?');
+  log('URL: '+location.href);
+  log('Cek atas: ada 1 atau 2 pulau hitam?');
 };
 </script>
 </body>
