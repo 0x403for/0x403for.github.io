@@ -15,30 +15,25 @@ body{margin:0;background:#f2f2f7;font-family:sans-serif}
 <body>
 <div class=wrap>
 <h3>Safari Find Bypass - Homoglyph</h3>
-<p>Sarwo Edi Wibowo - iPhone 12 mini, iOS 26.4</p>
 
 <div class=box>
-<b>Issue:</b> Find tidak nemu PHISHING yang pakai huruf Cyrillic, padahal keliatannya sama.
-<br><br>
-<b>Test:</b> Share > Find on Page > ketik PHISHING<br>
-<b>Expected:</b> 3 kotak kuning semua<br>
-<b>Actual:</b> Cuma kotak 1 yang kuning
+<b>Issue:</b> Find does not match PHISHING written with Cyrillic letters, even though it looks identical.
 </div>
 
 <div class=box>
-<p>1. Latin - ketemu</p>
+<p>1. Latin - found</p>
 <div class=big>PHISHING</div>
 <div class=code>PHISHING</div>
 </div>
 
 <div class=box>
-<p>2. I Cyrillic - tidak ketemu</p>
+<p>2. Cyrillic I - not found</p>
 <div class=big>PH&#x0406;SH&#x0406;NG</div>
 <div class=code>PH&#x0406;SH&#x0406;NG - I = U+0406</div>
 </div>
 
 <div class=box>
-<p>3. P + I Cyrillic - tidak ketemu</p>
+<p>3. Cyrillic P + I - not found</p>
 <div class=big>&#x0420;H&#x0406;SH&#x0406;NG</div>
 <div class=code>&#x0420;H&#x0406;SH&#x0406;NG - P = U+0420, I = U+0406</div>
 </div>
