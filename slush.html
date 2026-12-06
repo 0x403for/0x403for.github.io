@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App A - Victim</title>
+</head>
+<body>
+<p>App A - Victim DApp</p>
+<button id="btn">Save Fake Token</button>
+<p id="status">Ready</p>
+<p id="origin"></p>
+<script>
+document.getElementById("origin").textContent = "Origin: " + location.origin + " | Host: " + location.host;
+document.getElementById("btn").onclick = () => {
+  localStorage.setItem("cetus_auth_token", "SECRET_TOKEN_A_12345");
+  document.cookie = "session=SECRET_COOKIE_A_12345; path=/";
+  document.getElementById("status").textContent = "Saved: cetus_auth_token = SECRET_TOKEN_A_12345";
+};
+</script>
+</body>
+</html>
