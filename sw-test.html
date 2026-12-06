@@ -3,46 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PTB Test</title>
+<title>Batch Calls Test</title>
 </head>
 <body>
-<p>PTB Test - Testnet Only</p>
-<p>Command 1: Send 0.001 SUI to Address 1</p>
-<p>Command 2: Send 0.001 SUI to Address 2</p>
+<p>Batch Calls Test - Sepolia Testnet Only</p>
+<p>Call 1: Send 0.0001 ETH to Address 1</p>
+<p>Call 2: Send 0.0001 ETH to Address 2</p>
 <button id="btn">Connect and Send</button>
 <p id="status">Ready</p>
-<script type="module">
-import { Transaction } from "https://esm.sh/@mysten/sui@1.36.0/transactions";
-import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.16.0";
-
-const ADDR1 = "[STRIPPED 66 bytes]";
-const ADDR2 = "[STRIPPED 66 bytes]";
+<script>
+const ADDR1 = "0x5fC0C21721C660C00faEF208C9f926A6FD74F915";
+const ADDR2 = "0xDDf9d60E588aCe13307aC1828d7DE211B4Ef949A";
 const status = document.getElementById("status");
 function log(m) { status.textContent = m; }
 
 document.getElementById("btn").onclick = async () => {
   try {
-    log("Looking for wallets...");
-    await new Promise(r => setTimeout(r, 500));
-    const wallets = getWallets().get();
-    log("Found wallets: " + wallets.length + " - " + wallets.map(w => w.name).join(", "));
-    if (wallets.length === 0) { log("No wallet found in this browser. Open this page inside Slush App Browser, not Safari."); return; }
-    const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
-    log("Using wallet: " + wallet.name + " - connecting...");
-    await wallet.features["standard:connect"].connect();
-    log("Connected: " + wallet.accounts.map(a => a.address).join(", "));
-    const tx = new Transaction();
-    const coin1 = tx.splitCoins(tx.gas, [1000000]);
-    tx.transferObjects([coin1], ADDR1);
-    const coin2 = tx.splitCoins(tx.gas, [1000000]);
-    tx.transferObjects([coin2], ADDR2);
-    log("Sending, check Slush modal...");
-    const result = await wallet.features["sui:signAndExecuteTransaction"].signAndExecuteTransaction({
-      transaction: tx,
-      account: wallet.accounts[0],
-      chain: "sui:testnet"
+    if (!window.ethereum) { log("No window.ethereum. Open this page inside 1inch App Browser, not Safari."); return; }
+    log("Connecting...");
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    log("Connected: " + accounts[0]);
+    const chainId = await window.ethereum.request({ method: "eth_chainId" });
+    log("Chain: " + chainId + " - switch to Sepolia if not Sepolia, then tap again");
+    if (chainId !== "0xaa36a7") {
+      try {
+        await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xaa36a7" }] });
+      } catch (e) { log("Switch to Sepolia manually. Error: " + e.message); return; }
+    }
+    log("Sending batch, check 1inch modal...");
+    const result = await window.ethereum.request({
+      method: "wallet_sendCalls",
+      params: [{
+        version: "1.0",
+        chainId: "0xaa36a7",
+        from: accounts[0],
+        calls: [
+          { to: ADDR1, value: "0x5af3107a4000", data: "0x" },
+          { to: ADDR2, value: "0x5af3107a4000", data: "0x" }
+        ]
+      }]
     });
-    log("Sent: " + result.digest);
+    log("Sent: " + JSON.stringify(result));
   } catch (e) {
     log("Error: " + (e && e.message ? e.message : e));
   }
