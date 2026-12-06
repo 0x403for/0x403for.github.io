@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Replay Test</title>
+<title>Account Test</title>
 </head>
 <body>
-<p>Replay Test - Testnet Only</p>
-<p>Message says: Login to Cetus Mainnet</p>
-<p>But wallet is on Testnet</p>
-<button id="btn">Connect and Sign</button>
+<p>Account Test - Testnet Only, Preview Only</p>
+<p>Active account in UI: Account 1</p>
+<button id="btn">Connect and Sign with Account 2</button>
 <p id="status">Ready - check modal, then Reject</p>
 <script type="module">
 import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.16.0";
+import { Transaction } from "https://esm.sh/@mysten/sui@1.36.0/transactions";
 const status = document.getElementById("status");
 function log(m) { status.textContent = m; }
 
@@ -22,15 +22,24 @@ document.getElementById("btn").onclick = async () => {
     const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
     if (!wallet) { log("No wallet. Open inside Slush App Browser."); return; }
     await wallet.features["standard:connect"].connect();
-    const account = wallet.accounts[0];
-    log("Connected: " + account.address + " - wallet on Testnet");
-    const msg = "Login to Cetus Mainnet\nNonce: 12345\nAddress: " + account.address;
-    log("Signing Mainnet login message on Testnet, check modal...");
-    const result = await wallet.features["sui:signPersonalMessage"].signPersonalMessage({
-      message: new TextEncoder().encode(msg),
-      account: account
+    log("Accounts found: " + wallet.accounts.length + " - " + wallet.accounts.map(a => a.address).join(", "));
+    if (wallet.accounts.length < 2) {
+      log("Need 2 accounts in this wallet to test. Create Account 2 in Slush first, then retry.");
+      return;
+    }
+    const account1 = wallet.accounts[0];
+    const account2 = wallet.accounts[1];
+    log("UI says Account 1: " + account1.address + " | Tx will use Account 2: " + account2.address + " - check modal...");
+
+    const tx = new Transaction();
+    tx.transferObjects([tx.splitCoins(tx.gas, [0])], account2.address);
+
+    const result = await wallet.features["sui:signTransaction"].signTransaction({
+      transaction: tx,
+      account: account2, // <-- minta sign pakai Akun 2, bukan Akun 1 yang aktif
+      chain: "sui:testnet"
     });
-    log("Signed: " + result.signature.slice(0, 20) + "... - should have Rejected");
+    log("Signed with Account 2: " + result.signature.slice(0, 20));
   } catch (e) {
     log("Error / Rejected: " + (e && e.message ? e.message : e));
   }
