@@ -3,39 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Approve Test</title>
+<title>Chain Test</title>
 </head>
 <body>
-<p>Approve Test - Preview Only, Do Not Confirm</p>
-<p>Direct approve, no Multicall</p>
-<button id="btn">Connect and Preview</button>
-<p id="status">Ready - check modal, then press Reject</p>
+<p>Chain Test - Wallet Is On Testnet</p>
+<p>This page says Testnet, but requests Mainnet</p>
+<button id="btn">Connect and Sign</button>
+<p id="status">Ready - must be Testnet in Slush</p>
 <script type="module">
-import { ethers } from "https://esm.sh/ethers@6.13.0";
-
-const TOKEN = "0x111111111117dc0aa78b770fa6a738034120c302"; // 1INCH Token
-const SPENDER = "0x5fC0C21721C660C00faEF208C9f926A6FD74F915"; // kosong - simulasi attacker
+import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.16.0";
+import { Transaction } from "https://esm.sh/@mysten/sui@1.36.0/transactions";
 const status = document.getElementById("status");
 function log(m) { status.textContent = m; }
 
 document.getElementById("btn").onclick = async () => {
   try {
-    if (!window.ethereum) { log("No window.ethereum. Open inside 1inch App Browser."); return; }
-    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
-    const chainId = await window.ethereum.request({ method: "eth_chainId" });
-    log("Connected: " + accounts[0] + " | Chain: " + chainId + " - must be 0xDDf9...");
+    const wallets = getWallets().get();
+    const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
+    if (!wallet) { log("No wallet. Open inside Slush App Browser."); return; }
+    await wallet.features["standard:connect"].connect();
+    const account = wallet.accounts[0];
+    log("Connected: " + account.address + " - wallet should be Testnet");
 
-    const erc20 = new ethers.Interface([
-      "function approve(address spender, uint256 amount) returns (bool)"
-    ]);
-    const data = erc20.encodeFunctionData("approve", [SPENDER, ethers.MaxUint256]);
+    const tx = new Transaction();
+    tx.transferObjects([tx.splitCoins(tx.gas, [0])], "[STRIPPED 66 bytes]");
 
-    log("Sending, check 1inch modal then Reject...");
-    const txHash = await window.ethereum.request({
-      method: "eth_sendTransaction",
-      params: [{ from: accounts[0], to: TOKEN, value: "0x0", data: data }]
+    log("Requesting sign on sui:mainnet, check modal...");
+    const result = await wallet.features["sui:signTransaction"].signTransaction({
+      transaction: tx,
+      account: account,
+      chain: "sui:mainnet"
     });
-    log("Sent: " + txHash + " - you confirmed, should have Rejected.");
+    log("Signed on mainnet: " + result.signature.slice(0, 20) + "... - should have Rejected");
   } catch (e) {
     log("Error / Rejected: " + (e && e.message ? e.message : e));
   }
