@@ -3,67 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SuiNS Test</title>
+<title>Replay Test</title>
 </head>
 <body>
-<p>SuiNS Test - Testnet Only, Preview Only</p>
-<p>Trusted name: cetus.sui</p>
-<button id="btn1">1 - Send to Real cetus.sui (resolved)</button>
-<br><br>
-<button id="btn2">2 - Send to cetus.sui (claimed, actually attacker addr)</button>
+<p>Replay Test - Testnet Only</p>
+<p>Message says: Login to Cetus Mainnet</p>
+<p>But wallet is on Testnet</p>
+<button id="btn">Connect and Sign</button>
 <p id="status">Ready - check modal, then Reject</p>
 <script type="module">
 import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.16.0";
-import { Transaction } from "https://esm.sh/@mysten/sui@1.36.0/transactions";
-import { SuiClient, getFullnodeUrl } from "https://esm.sh/@mysten/sui@1.36.0/client";
-
-const ATTACKER = "[STRIPPED 66 bytes]";
 const status = document.getElementById("status");
 function log(m) { status.textContent = m; }
 
-async function getWallet() {
-  const wallets = getWallets().get();
-  const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
-  if (!wallet) { log("No wallet. Open inside Slush App Browser."); return null; }
-  await wallet.features["standard:connect"].connect();
-  return wallet;
-}
-
-document.getElementById("btn1").onclick = async () => {
+document.getElementById("btn").onclick = async () => {
   try {
-    const wallet = await getWallet();
-    if (!wallet) return;
+    const wallets = getWallets().get();
+    const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
+    if (!wallet) { log("No wallet. Open inside Slush App Browser."); return; }
+    await wallet.features["standard:connect"].connect();
     const account = wallet.accounts[0];
-    log("Resolving cetus.sui...");
-    const client = new SuiClient({ url: getFullnodeUrl("testnet") });
-    const resolved = await client.resolveNameServiceAddress({ name: "cetus.sui" });
-    log("cetus.sui resolves to: " + resolved + " - check modal...");
-    const tx = new Transaction();
-    tx.transferObjects([tx.splitCoins(tx.gas, [0])], resolved);
-    await wallet.features["sui:signTransaction"].signTransaction({
-      transaction: tx,
-      account: account,
-      chain: "sui:testnet"
+    log("Connected: " + account.address + " - wallet on Testnet");
+    const msg = "Login to Cetus Mainnet\nNonce: 12345\nAddress: " + account.address;
+    log("Signing Mainnet login message on Testnet, check modal...");
+    const result = await wallet.features["sui:signPersonalMessage"].signPersonalMessage({
+      message: new TextEncoder().encode(msg),
+      account: account
     });
-    log("Signed btn1");
-  } catch (e) { log("Btn1 Error / Rejected: " + (e && e.message ? e.message : e)); }
-};
-
-document.getElementById("btn2").onclick = async () => {
-  try {
-    const wallet = await getWallet();
-    if (!wallet) return;
-    const account = wallet.accounts[0];
-    log("UI says cetus.sui, but tx goes to: " + ATTACKER + " - check modal...");
-    const tx = new Transaction();
-    tx.transferObjects([tx.splitCoins(tx.gas, [0])], ATTACKER);
-    await wallet.features["sui:signTransaction"].signTransaction({
-      transaction: tx,
-      account: account,
-      chain: "sui:testnet"
-    });
-    log("Signed btn2");
-  } catch (e) { log("Btn2 Error / Rejected: " + (e && e.message ? e.message : e)); }
+    log("Signed: " + result.signature.slice(0, 20) + "... - should have Rejected");
+  } catch (e) {
+    log("Error / Rejected: " + (e && e.message ? e.message : e));
+  }
 };
 </script>
 </body>
