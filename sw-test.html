@@ -10,33 +10,41 @@
 <p>Command 1: Send 0.001 SUI to Address 1</p>
 <p>Command 2: Send 0.001 SUI to Address 2</p>
 <button id="btn">Connect and Send</button>
-<p id="status"></p>
+<p id="status">Ready</p>
 <script type="module">
-import { Transaction } from "https://esm.sh/@mysten/sui@1.0.0/transactions";
-import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.0.0";
+import { Transaction } from "https://esm.sh/@mysten/sui@1.36.0/transactions";
+import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.16.0";
 
-const ADDR1 = "0x44fa9ea1a031f8aca73cf6fd84e491c2e170bf8a14ee60aaa8fbc6102cd3df70";
-const ADDR2 = "0x6cee84418a96dbd6f220336fc184922b5f4299e901ddc7000dbca4e29933aaa6";
+const ADDR1 = "[STRIPPED 66 bytes]";
+const ADDR2 = "[STRIPPED 66 bytes]";
+const status = document.getElementById("status");
+function log(m) { status.textContent = m; }
 
 document.getElementById("btn").onclick = async () => {
   try {
+    log("Looking for wallets...");
+    await new Promise(r => setTimeout(r, 500));
     const wallets = getWallets().get();
+    log("Found wallets: " + wallets.length + " - " + wallets.map(w => w.name).join(", "));
+    if (wallets.length === 0) { log("No wallet found in this browser. Open this page inside Slush App Browser, not Safari."); return; }
     const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
-    if (!wallet) { document.getElementById("status").textContent = "No wallet found"; return; }
+    log("Using wallet: " + wallet.name + " - connecting...");
     await wallet.features["standard:connect"].connect();
+    log("Connected: " + wallet.accounts.map(a => a.address).join(", "));
     const tx = new Transaction();
     const coin1 = tx.splitCoins(tx.gas, [1000000]);
     tx.transferObjects([coin1], ADDR1);
     const coin2 = tx.splitCoins(tx.gas, [1000000]);
     tx.transferObjects([coin2], ADDR2);
+    log("Sending, check Slush modal...");
     const result = await wallet.features["sui:signAndExecuteTransaction"].signAndExecuteTransaction({
       transaction: tx,
       account: wallet.accounts[0],
       chain: "sui:testnet"
     });
-    document.getElementById("status").textContent = "Sent: " + result.digest;
+    log("Sent: " + result.digest);
   } catch (e) {
-    document.getElementById("status").textContent = "Error: " + e.message;
+    log("Error: " + (e && e.message ? e.message : e));
   }
 };
 </script>
