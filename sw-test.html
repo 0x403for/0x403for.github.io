@@ -1,23 +1,44 @@
+<!DOCTYPE html>
 <html>
 <head>
-<title>test</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PTB Test</title>
 </head>
 <body>
+<p>PTB Test - Testnet Only</p>
+<p>Command 1: Send 0.001 SUI to Address 1</p>
+<p>Command 2: Send 0.001 SUI to Address 2</p>
+<button id="btn">Connect and Send</button>
+<p id="status"></p>
+<script type="module">
+import { Transaction } from "https://esm.sh/@mysten/sui@1.0.0/transactions";
+import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.0.0";
 
-<p>SW Test</p>
-<p id="status">checking...</p>
+const ADDR1 = "0x44fa9ea1a031f8aca73cf6fd84e491c2e170bf8a14ee60aaa8fbc6102cd3df70";
+const ADDR2 = "0x6cee84418a96dbd6f220336fc184922b5f4299e901ddc7000dbca4e29933aaa6";
 
-<script>
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then(function() {
-    document.getElementById('status').innerHTML = 'SW registered';
-  }).catch(function(e) {
-    document.getElementById('status').innerHTML = 'SW FAILED: ' + e;
-  });
-} else {
-  document.getElementById('status').innerHTML = 'SW not supported';
-}
+document.getElementById("btn").onclick = async () => {
+  try {
+    const wallets = getWallets().get();
+    const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
+    if (!wallet) { document.getElementById("status").textContent = "No wallet found"; return; }
+    await wallet.features["standard:connect"].connect();
+    const tx = new Transaction();
+    const coin1 = tx.splitCoins(tx.gas, [1000000]);
+    tx.transferObjects([coin1], ADDR1);
+    const coin2 = tx.splitCoins(tx.gas, [1000000]);
+    tx.transferObjects([coin2], ADDR2);
+    const result = await wallet.features["sui:signAndExecuteTransaction"].signAndExecuteTransaction({
+      transaction: tx,
+      account: wallet.accounts[0],
+      chain: "sui:testnet"
+    });
+    document.getElementById("status").textContent = "Sent: " + result.digest;
+  } catch (e) {
+    document.getElementById("status").textContent = "Error: " + e.message;
+  }
+};
 </script>
-
 </body>
 </html>
