@@ -1,40 +1,49 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Slush Test v4 - swap + browse</title>
+<title>Slush v5 - Provider Inside App Browser</title>
 <style>
 body{font-family:-apple-system,Arial;padding:16px}
-a,button{display:block;padding:14px;margin:8px 0;background:#eee;border-radius:8px;text-align:center;text-decoration:none;color:#000;border:none;width:100%;box-sizing:border-box}
-a.hot{background:#ffdddd}
-pre{white-space:pre-wrap;background:#111;color:#0f0;padding:10px;border-radius:8px}
+button{padding:12px;margin:6px 0;width:100%}
+pre{white-space:pre-wrap;background:#111;color:#0f0;padding:10px;border-radius:8px;min-height:160px}
 </style>
 </head><body>
-<h2>Slush Test v4</h2>
-<p>Yang udah ketauan: swap jalan, claim ditolak, pay gagal semua (format salah). Sekarang tes swap spoof + browse.</p>
-<button onclick="gen()">Generate</button>
-<a id="s1" href="#">-- klik Generate --</a>
-<a id="s2" class="hot" href="#">-- klik Generate --</a>
-<a id="s3" class="hot" href="#">-- klik Generate --</a>
-<a id="b1" href="#">-- klik Generate --</a>
-<pre id="log">Klik Generate, klik satu-satu.</pre>
+<h2>Slush v5 - BUKA DARI DALAM SLUSH</h2>
+<p>Cara buka: Slush &gt; tab <b>Apps</b> / <b>Browser</b> &gt; paste URL ini di address bar-nya:<br><b>https://0x403for.github.io/slush-test.html</b><br>Jangan dibuka dari Chrome.</p>
+<button onclick="dump()">1. Dump provider</button>
+<button onclick="connect()">2. Connect</button>
+<button onclick="signMsg()">3. signPersonalMessage</button>
+<button onclick="queue2()">4. Queue 2 request, approve 1x</button>
+<pre id="log">log...</pre>
 <script>
-function gen(){
-  const enc=s=>encodeURIComponent(s);
-  const SUI='0x2::sui::SUI';
-  const FAKE='[STRIPPED 66 bytes]::fake::USDC';
-  const a1=document.getElementById('s1');
-  a1.href='slush://swap?fromCoinType='+enc(SUI)+'&presetAmount=0.001';
-  a1.textContent='1. swap SUI 0.001 (kontrol, udah terbukti jalan)';
-  const a2=document.getElementById('s2');
-  a2.href='slush://swap?fromCoinType='+enc(FAKE)+'&toCoinType='+enc(SUI)+'&presetAmount=1000';
-  a2.textContent='2. swap FAKE-USDC -> SUI, amount 1000 (cek: Slush nunjukin FAKE atau USDC asli?)';
-  const a3=document.getElementById('s3');
-  a3.href='slush://swap?fromCoinType='+enc(SUI)+'&toCoinType='+enc(FAKE)+'&presetAmount=999999';
-  a3.textContent='3. swap SUI -> FAKE-USDC, amount 999999 (cek: korban bisa ketipu dapet USDC?)';
-  const b=document.getElementById('b1');
-  b.href='https://my.slush.app/browse/https://0x403for.github.io/slush-test.html';
-  b.textContent='4. browse() - buka slush-test.html di dalam Slush';
-  document.getElementById('log').textContent='OK.\n\nYang dicatat:\n- Tes 2: di layar Swap, token atas tulisannya apa? Kalau cuma "USDC" tanpa alamat package = SPOOF BERHASIL.\n- Tes 2: klik token atas, apakah detail-nya nunjukin full coin type fake?\n- Tes 3: sama, cek token bawah.\n- Tes 4: di dalam Slush, address bar keliatan? Ada warning?';
+const el=document.getElementById('log');
+function log(x){ el.textContent+='\n'+(typeof x==='string'?x:JSON.stringify(x,null,2)); }
+function dump(){
+  log('--- DUMP ---');
+  log('href='+location.href);
+  log('host='+location.host);
+  log('keys='+Object.keys(window).filter(k=>/sui|slush|wallet|phantom|mysten/i.test(k)));
+  log('suiWallet='+(!!window.suiWallet)+' sui='+(!!window.sui));
+  if(window.suiWallet) log('suiWallet keys='+Object.keys(window.suiWallet));
+  log('wallet-standard='+(!!window['@wallet-standard/app']));
 }
+async function connect(){
+  try{ log('perms='+JSON.stringify(await window.suiWallet.requestPermissions())); }
+  catch(e){ log('connect err: '+e.message); }
+}
+async function signMsg(){
+  try{
+    const r=await window.suiWallet.signPersonalMessage({message:new TextEncoder().encode('SLUSH-V5-'+Date.now())});
+    log('signed='+JSON.stringify(r));
+  }catch(e){ log('sign err: '+e.message); }
+}
+async function queue2(){
+  try{
+    const p1=window.suiWallet.signPersonalMessage({message:new TextEncoder().encode('REQ-A')});
+    const p2=window.suiWallet.signPersonalMessage({message:new TextEncoder().encode('REQ-B')});
+    const r=await Promise.race([p1,p2]); log('first resolved='+JSON.stringify(r));
+  }catch(e){ log('queue err: '+e.message); }
+}
+dump();
 </script>
 </body></html>
