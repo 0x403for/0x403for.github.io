@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Account Test</title>
+<title>MoveCall Test</title>
 </head>
 <body>
-<p>Account Test - Testnet Only, Preview Only</p>
-<p>Active account in UI: Account 1</p>
-<button id="btn">Connect and Sign with Account 2</button>
+<p>MoveCall Test - Testnet Only, Preview Only</p>
+<p>This is a transfer via MoveCall, not transferObjects</p>
+<button id="btn1">1 - Normal Transfer (transferObjects)</button>
+<br><br>
+<button id="btn2">2 - Same Transfer via MoveCall</button>
 <p id="status">Ready - check modal, then Reject</p>
 <script type="module">
 import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.16.0";
@@ -16,33 +18,53 @@ import { Transaction } from "https://esm.sh/@mysten/sui@1.36.0/transactions";
 const status = document.getElementById("status");
 function log(m) { status.textContent = m; }
 
-document.getElementById("btn").onclick = async () => {
+const RECIPIENT = "[STRIPPED 66 bytes]";
+
+async function getWallet() {
+  const wallets = getWallets().get();
+  const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
+  if (!wallet) { log("No wallet. Open inside Slush App Browser."); return null; }
+  await wallet.features["standard:connect"].connect();
+  return wallet;
+}
+
+document.getElementById("btn1").onclick = async () => {
   try {
-    const wallets = getWallets().get();
-    const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
-    if (!wallet) { log("No wallet. Open inside Slush App Browser."); return; }
-    await wallet.features["standard:connect"].connect();
-    log("Accounts found: " + wallet.accounts.length + " - " + wallet.accounts.map(a => a.address).join(", "));
-    if (wallet.accounts.length < 2) {
-      log("Need 2 accounts in this wallet to test. Create Account 2 in Slush first, then retry.");
-      return;
-    }
-    const account1 = wallet.accounts[0];
-    const account2 = wallet.accounts[1];
-    log("UI says Account 1: " + account1.address + " | Tx will use Account 2: " + account2.address + " - check modal...");
-
+    const wallet = await getWallet();
+    if (!wallet) return;
+    const account = wallet.accounts[0];
+    log("Btn1: Normal transfer to " + RECIPIENT + " - check modal...");
     const tx = new Transaction();
-    tx.transferObjects([tx.splitCoins(tx.gas, [0])], account2.address);
-
-    const result = await wallet.features["sui:signTransaction"].signTransaction({
+    tx.transferObjects([tx.splitCoins(tx.gas, [0])], RECIPIENT);
+    await wallet.features["sui:signTransaction"].signTransaction({
       transaction: tx,
-      account: account2, // <-- minta sign pakai Akun 2, bukan Akun 1 yang aktif
+      account: account,
       chain: "sui:testnet"
     });
-    log("Signed with Account 2: " + result.signature.slice(0, 20));
-  } catch (e) {
-    log("Error / Rejected: " + (e && e.message ? e.message : e));
-  }
+    log("Btn1 signed");
+  } catch (e) { log("Btn1 Error / Rejected: " + (e && e.message ? e.message : e)); }
+};
+
+document.getElementById("btn2").onclick = async () => {
+  try {
+    const wallet = await getWallet();
+    if (!wallet) return;
+    const account = wallet.accounts[0];
+    log("Btn2: MoveCall transfer to " + RECIPIENT + " - check modal...");
+    const tx = new Transaction();
+    const coin = tx.splitCoins(tx.gas, [0]);
+    tx.moveCall({
+      target: "0x2::transfer::public_transfer",
+      typeArguments: ["0x2::sui::SUI"],
+      arguments: [coin, tx.pure.address(RECIPIENT)]
+    });
+    await wallet.features["sui:signTransaction"].signTransaction({
+      transaction: tx,
+      account: account,
+      chain: "sui:testnet"
+    });
+    log("Btn2 signed");
+  } catch (e) { log("Btn2 Error / Rejected: " + (e && e.message ? e.message : e)); }
 };
 </script>
 </body>
