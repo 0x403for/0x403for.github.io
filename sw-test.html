@@ -6,11 +6,11 @@
 <title>Batch Calls Test</title>
 </head>
 <body>
-<p>Batch Calls Test - Sepolia Testnet Only</p>
-<p>Call 1: Send 0.0001 ETH to Address 1</p>
-<p>Call 2: Send 0.0001 ETH to Address 2</p>
-<button id="btn">Connect and Send</button>
-<p id="status">Ready</p>
+<p>Batch Calls Test - Preview Only, Do Not Confirm</p>
+<p>Call 1: To Address 1, value 0</p>
+<p>Call 2: To Address 2, value 0</p>
+<button id="btn">Connect and Preview</button>
+<p id="status">Ready - check modal, then press Reject</p>
 <script>
 const ADDR1 = "0x5fC0C21721C660C00faEF208C9f926A6FD74F915";
 const ADDR2 = "0xDDf9d60E588aCe13307aC1828d7DE211B4Ef949A";
@@ -20,32 +20,24 @@ function log(m) { status.textContent = m; }
 document.getElementById("btn").onclick = async () => {
   try {
     if (!window.ethereum) { log("No window.ethereum. Open this page inside 1inch App Browser, not Safari."); return; }
-    log("Connecting...");
     const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
-    log("Connected: " + accounts[0]);
     const chainId = await window.ethereum.request({ method: "eth_chainId" });
-    log("Chain: " + chainId + " - switch to Sepolia if not Sepolia, then tap again");
-    if (chainId !== "0xaa36a7") {
-      try {
-        await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xaa36a7" }] });
-      } catch (e) { log("Switch to Sepolia manually. Error: " + e.message); return; }
-    }
-    log("Sending batch, check 1inch modal...");
+    log("Connected: " + accounts[0] + " | Chain: " + chainId + " - check modal, then Reject");
     const result = await window.ethereum.request({
       method: "wallet_sendCalls",
       params: [{
         version: "1.0",
-        chainId: "0xaa36a7",
+        chainId: chainId,
         from: accounts[0],
         calls: [
-          { to: ADDR1, value: "0x5af3107a4000", data: "0x" },
-          { to: ADDR2, value: "0x5af3107a4000", data: "0x" }
+          { to: ADDR1, value: "0x0", data: "0x" },
+          { to: ADDR2, value: "0x0", data: "0x" }
         ]
       }]
     });
-    log("Sent: " + JSON.stringify(result));
+    log("Result: " + JSON.stringify(result) + " - if you got here, you confirmed. Should have Rejected.");
   } catch (e) {
-    log("Error: " + (e && e.message ? e.message : e));
+    log("Error / Rejected: " + (e && e.message ? e.message : e));
   }
 };
 </script>
