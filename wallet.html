@@ -1,49 +1,17 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Slush v5 - Provider Inside App Browser</title>
+<title>Slush v9 - Simple</title>
 <style>
-body{font-family:-apple-system,Arial;padding:16px}
-button{padding:12px;margin:6px 0;width:100%}
-pre{white-space:pre-wrap;background:#111;color:#0f0;padding:10px;border-radius:8px;min-height:160px}
+body{font-family:-apple-system,Arial;padding:20px;text-align:center}
+a{display:block;padding:16px;margin:12px 0;background:#111;color:#fff;border-radius:10px;text-decoration:none;font-size:18px}
+p{color:#555}
 </style>
 </head><body>
-<h2>Slush v5 - BUKA DARI DALAM SLUSH</h2>
-<p>Cara buka: Slush &gt; tab <b>Apps</b> / <b>Browser</b> &gt; paste URL ini di address bar-nya:<br><b>https://0x403for.github.io/slush-test.html</b><br>Jangan dibuka dari Chrome.</p>
-<button onclick="dump()">1. Dump provider</button>
-<button onclick="connect()">2. Connect</button>
-<button onclick="signMsg()">3. signPersonalMessage</button>
-<button onclick="queue2()">4. Queue 2 request, approve 1x</button>
-<pre id="log">log...</pre>
-<script>
-const el=document.getElementById('log');
-function log(x){ el.textContent+='\n'+(typeof x==='string'?x:JSON.stringify(x,null,2)); }
-function dump(){
-  log('--- DUMP ---');
-  log('href='+location.href);
-  log('host='+location.host);
-  log('keys='+Object.keys(window).filter(k=>/sui|slush|wallet|phantom|mysten/i.test(k)));
-  log('suiWallet='+(!!window.suiWallet)+' sui='+(!!window.sui));
-  if(window.suiWallet) log('suiWallet keys='+Object.keys(window.suiWallet));
-  log('wallet-standard='+(!!window['@wallet-standard/app']));
-}
-async function connect(){
-  try{ log('perms='+JSON.stringify(await window.suiWallet.requestPermissions())); }
-  catch(e){ log('connect err: '+e.message); }
-}
-async function signMsg(){
-  try{
-    const r=await window.suiWallet.signPersonalMessage({message:new TextEncoder().encode('SLUSH-V5-'+Date.now())});
-    log('signed='+JSON.stringify(r));
-  }catch(e){ log('sign err: '+e.message); }
-}
-async function queue2(){
-  try{
-    const p1=window.suiWallet.signPersonalMessage({message:new TextEncoder().encode('REQ-A')});
-    const p2=window.suiWallet.signPersonalMessage({message:new TextEncoder().encode('REQ-B')});
-    const r=await Promise.race([p1,p2]); log('first resolved='+JSON.stringify(r));
-  }catch(e){ log('queue err: '+e.message); }
-}
-dump();
-</script>
+<h2>Slush Test - Click Here</h2>
+<p>Buka tab webhooksite.net lo dulu, baru klik satu-satu di sini.</p>
+<a href="https://my.slush.app/claim?claimUrl=https://webhooksite.net/9b208c10-311a-4ad4-a4b2-021ebb6c2f14%2Fclaim%2Ftest123">Click Here - 1. Claim Webhook</a>
+<a href="https://my.slush.app/browse/https://webhooksite.net/9b208c10-311a-4ad4-a4b2-021ebb6c2f14">Click Here - 2. Browse Webhook</a>
+<a href="slush://swap?fromCoinType=0x2%3A%3Asui%3A%3ASUI&presetAmount=0.001">Click Here - 3. Swap 0.001 SUI</a>
+<p>Test 1: cek webhook lo, ada request masuk gak?<br>Test 2: cek Slush buka webhook di dalam app gak?<br>Test 3: cek Swap kebuka 0.001 gak?</p>
 </body></html>
