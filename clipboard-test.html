@@ -1,48 +1,58 @@
 <!DOCTYPE html>
-<html><head><title>Direct-call test (fixed)</title></head>
+<html><head><title>Schema probe</title></head>
 <body>
 <pre id="log">dispatching app-ready...</pre>
 <script>
   const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
   let wallet = null;
 
-  // Pasang listener pasif juga, untuk jaga-jaga
-  window.addEventListener('wallet-standard:register-wallet', (e) => {
-    try {
-      e.detail.register({ register(...w){ wallet = w[0]; log('[register-wallet] captured: '+wallet.name); } });
-    } catch(err) { log('register-wallet listener error: '+err.message); }
-  });
-
-  // Pola yang TERBUKTI jalan di Hipotesis 1
   window.dispatchEvent(new CustomEvent('wallet-standard:app-ready', {
-    detail: {
-      register(...wallets) {
-        wallets.forEach(w => {
-          wallet = w;
-          log('[app-ready] captured: ' + w.name + ' | features: ' + Object.keys(w.features||{}).join(', '));
-        });
-      }
-    }
+    detail: { register(...w){ wallet = w[0]; log('wallet: '+wallet.name); } }
   }));
 
-  setTimeout(async () => {
-    if (!wallet) { log('STILL no wallet captured — stop here'); return; }
-
-    log('accounts BEFORE any connect() call: ' + JSON.stringify(wallet.accounts));
-
-    const feat = wallet.features['sui:signTransaction'] || wallet.features['sui:signAndExecuteTransaction'];
-    if (!feat) { log('signing feature missing, available: ' + Object.keys(wallet.features)); return; }
-
-    log('calling signing feature WITHOUT prior standard:connect() ...');
+  const attempt = async (label, fn, payload) => {
+    log('\n--- ' + label + ' ---');
     try {
-      // placeholder kosong -- cukup untuk lihat APAKAH dipanggil & APA responnya,
-      // jangan approve apa pun kalau muncul sheet native
-      const fn = feat.signTransaction || feat.signAndExecuteTransaction;
-      const res = await fn({});
-      log('call returned (!): ' + JSON.stringify(res));
+      const res = await fn(payload);
+      log('RESULT: ' + JSON.stringify(res));
     } catch (e) {
-      log('call threw: ' + e.message);
+      log('THREW: ' + e.message);
     }
+  };
+
+  setTimeout(async () => {
+    if (!wallet) { log('no wallet'); return; }
+    const sign = wallet.features['sui:signTransaction'];
+    const signBlock = wallet.features['sui:signTransactionBlock'];
+    const connect = wallet.features['standard:connect'];
+
+    // 1. chain only
+    if (sign) await attempt('signTransaction: chain only', sign.signTransaction,
+      { chain: 'sui:testnet' });
+
+    // 2. chain + dummy transaction (toJSON-style, newer API)
+    if (sign) await attempt('signTransaction: chain + dummy transaction', sign.signTransaction,
+      { chain: 'sui:testnet', transaction: { toJSON: async () => '{}' } });
+
+    // 3. chain + dummy account (no real connected account exists)
+    if (sign) await attempt('signTransaction: chain + dummy account', sign.signTransaction,
+      { chain: 'sui:testnet', account: { address: '0x1', publicKey: new Uint8Array(32), chains:['sui:testnet'], features:['sui:signTransaction'] } });
+
+    // 4. all three together
+    if (sign) await attempt('signTransaction: full dummy payload', sign.signTransaction,
+      { chain: 'sui:testnet',
+        transaction: { toJSON: async () => '{}' },
+        account: { address: '0x1', publicKey: new Uint8Array(32), chains:['sui:testnet'], features:['sui:signTransaction'] } });
+
+    // 5. legacy signTransactionBlock variant
+    if (signBlock) await attempt('signTransactionBlock: full dummy payload', signBlock.signTransactionBlock,
+      { chain: 'sui:testnet',
+        transactionBlock: { serialize: () => '{}' },
+        account: { address: '0x1', publicKey: new Uint8Array(32), chains:['sui:testnet'], features:['sui:signTransactionBlock'] } });
+
+    // 6. SILENT connect — paling penting: apakah bisa dapat akses TANPA prompt user sama sekali?
+    if (connect) await attempt('standard:connect SILENT (no prior connect ever)', connect.connect, { silent: true });
+
   }, 1000);
 </script>
 </body></html>
