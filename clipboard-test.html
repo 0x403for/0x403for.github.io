@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head><title>Clipboard Probe</title></head>
+<body>
+  <h3>Clipboard Access Test</h3>
+  <pre id="log">starting...</pre>
+  <script>
+    const log = (msg) => {
+      document.getElementById('log').textContent += '\n' + msg;
+      console.log(msg);
+    };
+
+    // Test 1: silent read, no user gesture, on page load
+    (async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        log('[READ] SUCCESS without gesture. Clipboard content length=' + text.length);
+        log('[READ] content preview: ' + text.slice(0, 40));
+      } catch (e) {
+        log('[READ] blocked/denied: ' + e.message);
+      }
+    })();
+
+    // Test 2: silent write, no user gesture, on page load
+    (async () => {
+      try {
+        await navigator.clipboard.writeText('POC_MARKER_' + Date.now());
+        log('[WRITE] SUCCESS without gesture.');
+      } catch (e) {
+        log('[WRITE] blocked/denied: ' + e.message);
+      }
+    })();
+
+    // Test 3: legacy execCommand fallback path (some old WebView bridges only cover Clipboard API, not this)
+    (function () {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = 'POC_EXECCOMMAND_' + Date.now();
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        log('[EXECCOMMAND WRITE] result=' + ok);
+      } catch (e) {
+        log('[EXECCOMMAND WRITE] error: ' + e.message);
+      }
+    })();
+  </script>
+</body>
+</html>
