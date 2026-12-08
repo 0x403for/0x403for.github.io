@@ -1,85 +1,48 @@
 <!DOCTYPE html>
-<html><head><title>Wallet Standard Recon</title></head>
+<html><head><title>Direct-call test (fixed)</title></head>
 <body>
-<pre id="log">listening...</pre>
+<pre id="log">dispatching app-ready...</pre>
 <script>
   const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
+  let wallet = null;
 
-  window.addEventListener('wallet-standard:register-wallet', (event) => {
-    log('[EVENT] register-wallet fired');
+  // Pasang listener pasif juga, untuk jaga-jaga
+  window.addEventListener('wallet-standard:register-wallet', (e) => {
     try {
-      event.detail.register({
-        register(...wallets) {
-          wallets.forEach(w => {
-            log('--- Wallet: ' + w.name);
-            log('chains: ' + JSON.stringify(w.chains));
-            log('features: ' + Object.keys(w.features || {}).join(', '));
-          });
-        }
-      });
-    } catch (e) { log('register() error: ' + e.message); }
+      e.detail.register({ register(...w){ wallet = w[0]; log('[register-wallet] captured: '+wallet.name); } });
+    } catch(err) { log('register-wallet listener error: '+err.message); }
   });
 
-  // Also announce ourselves as an "app" asking wallets to re-announce (standard app-ready pattern)
+  // Pola yang TERBUKTI jalan di Hipotesis 1
   window.dispatchEvent(new CustomEvent('wallet-standard:app-ready', {
     detail: {
       register(...wallets) {
         wallets.forEach(w => {
-          log('[APP-READY] Wallet: ' + w.name + ' features: ' + Object.keys(w.features||{}).join(', '));
+          wallet = w;
+          log('[app-ready] captured: ' + w.name + ' | features: ' + Object.keys(w.features||{}).join(', '));
         });
       }
     }
   }));
 
-  setTimeout(() => log('[DONE after 3s] no more events expected'), 3000);
-</script>
-</body></html>
+  setTimeout(async () => {
+    if (!wallet) { log('STILL no wallet captured — stop here'); return; }
 
-Catat persis nama wallet & daftar features yang muncul di layar.
+    log('accounts BEFORE any connect() call: ' + JSON.stringify(wallet.accounts));
 
-Hipotesis 2 — Bypass UI connect: panggil fitur signing tanpa connect() dulu
+    const feat = wallet.features['sui:signTransaction'] || wallet.features['sui:signAndExecuteTransaction'];
+    if (!feat) { log('signing feature missing, available: ' + Object.keys(wallet.features)); return; }
 
-Setelah tahu nama fitur dari Hipotesis 1 (biasanya sui:signTransaction / sui:signAndExecuteTransaction), uji apakah fungsi itu bisa dipanggil langsung tanpa pernah memanggil standard:connect — kalau native app tetap memunculkan sheet konfirmasi tapi tidak menampilkan identitas dApp yang benar (atau malah tidak menampilkan apa pun dan langsung minta approve), itu sudah signifikan:
-
-<!DOCTYPE html>
-<html><head><title>Direct-call test</title></head>
-<body>
-<pre id="log">waiting for wallet...</pre>
-<script>
-  const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
-<!DOCTYPE html>
-<html><head><title>Wallet Standard Recon</title></head>
-<body>
-<pre id="log">listening...</pre>
-<script>
-  const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
-
-  window.addEventListener('wallet-standard:register-wallet', (event) => {
-    log('[EVENT] register-wallet fired');
+    log('calling signing feature WITHOUT prior standard:connect() ...');
     try {
-      event.detail.register({
-        register(...wallets) {
-          wallets.forEach(w => {
-            log('--- Wallet: ' + w.name);
-            log('chains: ' + JSON.stringify(w.chains));
-            log('features: ' + Object.keys(w.features || {}).join(', '));
-          });
-        }
-      });
-    } catch (e) { log('register() error: ' + e.message); }
-  });
-
-  // Also announce ourselves as an "app" asking wallets to re-announce (standard app-ready pattern)
-  window.dispatchEvent(new CustomEvent('wallet-standard:app-ready', {
-    detail: {
-      register(...wallets) {
-        wallets.forEach(w => {
-          log('[APP-READY] Wallet: ' + w.name + ' features: ' + Object.keys(w.features||{}).join(', '));
-        });
-      }
+      // placeholder kosong -- cukup untuk lihat APAKAH dipanggil & APA responnya,
+      // jangan approve apa pun kalau muncul sheet native
+      const fn = feat.signTransaction || feat.signAndExecuteTransaction;
+      const res = await fn({});
+      log('call returned (!): ' + JSON.stringify(res));
+    } catch (e) {
+      log('call threw: ' + e.message);
     }
-  }));
-
-  setTimeout(() => log('[DONE after 3s] no more events expected'), 3000);
+  }, 1000);
 </script>
 </body></html>
