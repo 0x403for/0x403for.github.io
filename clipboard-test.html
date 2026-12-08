@@ -1,50 +1,85 @@
 <!DOCTYPE html>
-<html>
-<head><title>Clipboard Probe</title></head>
+<html><head><title>Wallet Standard Recon</title></head>
 <body>
-  <h3>Clipboard Access Test</h3>
-  <pre id="log">starting...</pre>
-  <script>
-    const log = (msg) => {
-      document.getElementById('log').textContent += '\n' + msg;
-      console.log(msg);
-    };
+<pre id="log">listening...</pre>
+<script>
+  const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
 
-    // Test 1: silent read, no user gesture, on page load
-    (async () => {
-      try {
-        const text = await navigator.clipboard.readText();
-        log('[READ] SUCCESS without gesture. Clipboard content length=' + text.length);
-        log('[READ] content preview: ' + text.slice(0, 40));
-      } catch (e) {
-        log('[READ] blocked/denied: ' + e.message);
-      }
-    })();
+  window.addEventListener('wallet-standard:register-wallet', (event) => {
+    log('[EVENT] register-wallet fired');
+    try {
+      event.detail.register({
+        register(...wallets) {
+          wallets.forEach(w => {
+            log('--- Wallet: ' + w.name);
+            log('chains: ' + JSON.stringify(w.chains));
+            log('features: ' + Object.keys(w.features || {}).join(', '));
+          });
+        }
+      });
+    } catch (e) { log('register() error: ' + e.message); }
+  });
 
-    // Test 2: silent write, no user gesture, on page load
-    (async () => {
-      try {
-        await navigator.clipboard.writeText('POC_MARKER_' + Date.now());
-        log('[WRITE] SUCCESS without gesture.');
-      } catch (e) {
-        log('[WRITE] blocked/denied: ' + e.message);
+  // Also announce ourselves as an "app" asking wallets to re-announce (standard app-ready pattern)
+  window.dispatchEvent(new CustomEvent('wallet-standard:app-ready', {
+    detail: {
+      register(...wallets) {
+        wallets.forEach(w => {
+          log('[APP-READY] Wallet: ' + w.name + ' features: ' + Object.keys(w.features||{}).join(', '));
+        });
       }
-    })();
+    }
+  }));
 
-    // Test 3: legacy execCommand fallback path (some old WebView bridges only cover Clipboard API, not this)
-    (function () {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = 'POC_EXECCOMMAND_' + Date.now();
-        document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-        log('[EXECCOMMAND WRITE] result=' + ok);
-      } catch (e) {
-        log('[EXECCOMMAND WRITE] error: ' + e.message);
+  setTimeout(() => log('[DONE after 3s] no more events expected'), 3000);
+</script>
+</body></html>
+
+Catat persis nama wallet & daftar features yang muncul di layar.
+
+Hipotesis 2 — Bypass UI connect: panggil fitur signing tanpa connect() dulu
+
+Setelah tahu nama fitur dari Hipotesis 1 (biasanya sui:signTransaction / sui:signAndExecuteTransaction), uji apakah fungsi itu bisa dipanggil langsung tanpa pernah memanggil standard:connect — kalau native app tetap memunculkan sheet konfirmasi tapi tidak menampilkan identitas dApp yang benar (atau malah tidak menampilkan apa pun dan langsung minta approve), itu sudah signifikan:
+
+<!DOCTYPE html>
+<html><head><title>Direct-call test</title></head>
+<body>
+<pre id="log">waiting for wallet...</pre>
+<script>
+  const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
+<!DOCTYPE html>
+<html><head><title>Wallet Standard Recon</title></head>
+<body>
+<pre id="log">listening...</pre>
+<script>
+  const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
+
+  window.addEventListener('wallet-standard:register-wallet', (event) => {
+    log('[EVENT] register-wallet fired');
+    try {
+      event.detail.register({
+        register(...wallets) {
+          wallets.forEach(w => {
+            log('--- Wallet: ' + w.name);
+            log('chains: ' + JSON.stringify(w.chains));
+            log('features: ' + Object.keys(w.features || {}).join(', '));
+          });
+        }
+      });
+    } catch (e) { log('register() error: ' + e.message); }
+  });
+
+  // Also announce ourselves as an "app" asking wallets to re-announce (standard app-ready pattern)
+  window.dispatchEvent(new CustomEvent('wallet-standard:app-ready', {
+    detail: {
+      register(...wallets) {
+        wallets.forEach(w => {
+          log('[APP-READY] Wallet: ' + w.name + ' features: ' + Object.keys(w.features||{}).join(', '));
+        });
       }
-    })();
-  </script>
-</body>
-</html>
+    }
+  }));
+
+  setTimeout(() => log('[DONE after 3s] no more events expected'), 3000);
+</script>
+</body></html>
