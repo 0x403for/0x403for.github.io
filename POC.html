@@ -41,170 +41,230 @@
     });
     window.addEventListener("unhandledrejection", (e) => {
       const r = e.reason;
+      log(`ERR promise: ${r?.code || r?.name || r?.message || String(r)}`);<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Single-Action Lock/Unlock State Observer</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; padding: 16px; line-height: 1.4; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    button { padding: 10px 14px; font-size: 14px; cursor: pointer; }
+    pre {
+      background: #111; color: #eee; padding: 12px; border-radius: 8px;
+      white-space: pre-wrap; word-break: break-word; font-size: 12px;
+      min-height: 220px; max-height: 68vh; overflow: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="row">
+    <button id="connect" type="button">1. Single Connect</button>
+    <button id="signMsg" type="button">2. Single SignMessage</button>
+    <button id="waitHide" type="button">3. Arm Hide/Lock Probe</button>
+    <button id="inspect" type="button">Inspect Context</button>
+    <button id="copy" type="button">Copy Log</button>
+    <button id="clear" type="button">Clear</button>
+  </div>
+  <pre id="log">ready...</pre>
+
+  <script>
+    const logEl = document.getElementById("log");
+    let detectedWallets = [];
+    let lastAccounts = [];
+    let armedForReturn = false;
+    let seq = 0;
+
+    function log(msg) {
+      const ts = new Date().toISOString().slice(11, 23);
+      const line = `[${ts}] ${msg}`;
+      logEl.textContent = (logEl.textContent === "ready..." ? "" : logEl.textContent + "\n") + line;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    window.addEventListener("error", (e) => {
+      log(`ERR window: ${e.message}`);
+    });
+    window.addEventListener("unhandledrejection", (e) => {
+      const r = e.reason;
       log(`ERR promise: ${r?.code || r?.name || r?.message || String(r)}`);
     });
 
-    function safeGet(obj, prop) {
-      try { return obj[prop]; } catch (_) { return undefined; }
+    function safeGet(obj, k) {
+      try { return obj[k]; } catch (_) { return undefined; }
     }
 
-    function dedupeWallets(list) {
-      const map = new Map();
+    function dedupe(list) {
+      const m = new Map();
       for (const w of list) {
         if (!w || typeof w !== "object") continue;
-        const key = String(w.name || w.chains?.[0] || map.size);
-        if (!map.has(key)) map.set(key, w);
+        const key = String(w.name || w.chains?.[0] || m.size);
+        if (!m.has(key)) m.set(key, w);
       }
-      return Array.from(map.values());
+      return Array.from(m.values());
     }
 
     function collectWallets() {
-      const found = [];
+      const out = [];
       const add = (w) => {
         if (!w || typeof w !== "object") return;
         const f = safeGet(w, "features");
-        if (f && (f["standard:connect"] || f["sui:signTransaction"])) {
-          found.push(w);
+        if (f && (f["standard:connect"] || f["sui:signPersonalMessage"] || f["sui:signTransaction"])) {
+          out.push(w);
         }
       };
 
-      const candidates = [
-        "suiWallet", "slush", "slushWallet", "wallet", "sui",
-        "__suiWallet", "__slush", "suiet", "martian", "okxwallet"
-      ];
-      for (const k of candidates) {
+      for (const k of ["suiWallet", "slush", "slushWallet", "wallet", "sui", "__slush"]) {
         const v = safeGet(window, k);
-        if (v) {
-          add(v);
-          add(safeGet(v, "wallet"));
-          add(safeGet(v, "provider"));
-        }
+        if (v) { add(v); add(safeGet(v, "wallet")); add(safeGet(v, "provider")); }
       }
 
       try {
-        const keys = Object.keys(window);
-        for (const k of keys) {
+        for (const k of Object.keys(window)) {
           if (/sui|slush|wallet|provider/i.test(k)) add(safeGet(window, k));
         }
-      } catch (e) {
-        log(`WARN keys: ${e?.message || e}`);
-      }
+      } catch (_) {}
 
-      return dedupeWallets(found);
+      return dedupe(out);
     }
 
     function listenWalletStandard(onFound) {
       const initial = collectWallets();
-      if (initial.length) onFound(initial);
+      if (initial.length) {
+        detectedWallets = dedupe([...detectedWallets, ...initial]);
+        onFound(detectedWallets);
+      }
 
       const api = {
         register(...wallets) {
-          detectedWallets = dedupeWallets([...detectedWallets, ...wallets]);
+          detectedWallets = dedupe([...detectedWallets, ...wallets]);
           if (detectedWallets.length) onFound(detectedWallets);
         }
       };
 
       window.addEventListener("wallet-standard:register-wallet", (ev) => {
-        try {
-          if (typeof ev.detail === "function") ev.detail(api);
-        } catch (e) {
-          log(`WARN register-wallet: ${e?.message || e}`);
-        }
+        try { if (typeof ev.detail === "function") ev.detail(api); } catch (_) {}
       });
 
       try {
         window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: api }));
-      } catch (e) {
-        log(`WARN app-ready: ${e?.message || e}`);
-      }
+      } catch (_) {}
 
       let tries = 0;
       const timer = setInterval(() => {
         tries += 1;
-        const list = dedupeWallets([...detectedWallets, ...collectWallets()]);
+        const list = dedupe([...detectedWallets, ...collectWallets()]);
         if (list.length) {
-          clearInterval(timer);
           detectedWallets = list;
+          clearInterval(timer);
           onFound(list);
         } else if (tries >= 16) {
           clearInterval(timer);
-          log("INFO polling selesai: belum ada provider di window.");
         }
       }, 250);
     }
 
-    function pickTargetWallet() {
+    function pickWallet() {
       let direct = [];
       try {
         const fn = navigator?.wallets?.get;
         if (typeof fn === "function") direct = fn.call(navigator.wallets) || [];
       } catch (_) {}
-      const merged = dedupeWallets([...detectedWallets, ...direct, ...collectWallets()]);
+      const merged = dedupe([...detectedWallets, ...direct, ...collectWallets()]);
       return merged.find((w) => /slush|sui/i.test(String(w?.name || ""))) || merged[0] || null;
     }
 
-    function connectOnce(connectFn, reqId, timeoutMs = 8000) {
-      let done = false;
-      const t = setTimeout(() => {
-        if (!done) {
-          done = true;
-          log(`#${reqId} TIMEOUT vis=${document.visibilityState}`);
-        }
-      }, timeoutMs);
-
-      Promise.resolve()
-        .then(() => connectFn())
-        .then((res) => {
-          if (done) return;
-          done = true;
-          clearTimeout(t);
-          const n = Array.isArray(res?.accounts) ? res.accounts.length : 0;
-          log(`#${reqId} RESOLVED accounts=${n} vis=${document.visibilityState}`);
-        })
-        .catch((err) => {
-          if (done) return;
-          done = true;
-          clearTimeout(t);
-          const msg = err?.code || err?.name || err?.message || String(err);
-          log(`#${reqId} REJECTED ${msg} vis=${document.visibilityState}`);
-        });
+    function summarizeAccounts(accounts) {
+      if (!Array.isArray(accounts)) return [];
+      return accounts.map((a) => String(a?.address || a?.label || "").slice(0, 10)).filter(Boolean);
     }
 
-    function sendRequests(count) {
-      const wallet = pickTargetWallet();
-      if (!wallet) {
-        log("Provider belum terdeteksi.");
-        return;
-      }
-      const connectFn = wallet.features?.["standard:connect"]?.connect;
-      if (typeof connectFn !== "function") {
-        log(`"${wallet.name || "wallet"}" tidak punya standard:connect.`);
-        return;
-      }
-      const batch = ++seq;
-      log(`Batch ${batch}: kirim ${count}x ke "${wallet.name || "wallet"}"`);
-      for (let i = 0; i < count; i++) {
-        connectOnce(connectFn, `${batch}.${i}`, 8000);
-      }
+    function withTimeout(promise, ms, label) {
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(`TIMEOUT_${ms}ms (${label})`)), ms);
+        Promise.resolve(promise)
+          .then((v) => { clearTimeout(t); resolve(v); })
+          .catch((e) => { clearTimeout(t); reject(e); });
+      });
     }
 
-    function inspectContext() {
-      let keys = [];
+    async function singleConnect(tag = "manual") {
+      const w = pickWallet();
+      const fn = w?.features?.["standard:connect"]?.connect;
+      if (typeof fn !== "function") {
+        log(`[${tag}] standard:connect tidak tersedia.`);
+        return;
+      }
+      const id = ++seq;
+      const t0 = performance.now();
+      log(`#${id} [${tag}] CONNECT start vis=${document.visibilityState}`);
       try {
-        keys = Object.keys(window).filter((k) => /sui|slush|wallet|provider/i.test(k));
-      } catch (_) {}
-      log(
-        `vis=${document.visibilityState} top=${window === window.top} origin=${location.origin} keys=[${keys.join(", ")}]`
-      );
+        const res = await withTimeout(fn(), 10000, "connect");
+        const addrs = summarizeAccounts(res?.accounts);
+        const changed = JSON.stringify(addrs) !== JSON.stringify(lastAccounts);
+        lastAccounts = addrs;
+        const dt = Math.round(performance.now() - t0);
+        log(`#${id} [${tag}] CONNECT ok ${dt}ms count=${addrs.length} changed=${changed} addrs=[${addrs.join(",")}]`);
+      } catch (err) {
+        const dt = Math.round(performance.now() - t0);
+        log(`#${id} [${tag}] CONNECT err ${dt}ms: ${err?.code || err?.message || String(err)}`);
+      }
     }
 
-    document.addEventListener("visibilitychange", () => log(`VIS -> ${document.visibilityState}`));
-    window.addEventListener("pagehide", () => log("EVENT pagehide"));
+    async function singleSignMessage() {
+      const w = pickWallet();
+      const feat = w?.features?.["sui:signPersonalMessage"];
+      const account = w?.accounts?.[0];
+      if (typeof feat?.signPersonalMessage !== "function" || !account) {
+        log("signPersonalMessage belum siap (jalankan Single Connect dulu atau cek fitur).");
+        return;
+      }
+      const id = ++seq;
+      const msgBytes = new TextEncoder().encode(`lock-probe-${id}-${Date.now()}`);
+      log(`#${id} SIGN_MSG start account=${String(account.address || "").slice(0, 10)}`);
+      try {
+        const res = await withTimeout(
+          feat.signPersonalMessage({ message: msgBytes, account }),
+          10000,
+          "signPersonalMessage"
+        );
+        log(`#${id} SIGN_MSG ok sigLen=${res?.signature?.length ?? 0}`);
+      } catch (err) {
+        log(`#${id} SIGN_MSG err: ${err?.code || err?.message || String(err)}`);
+      }
+    }
 
-    document.getElementById("single").addEventListener("click", () => sendRequests(1));
-    document.getElementById("run").addEventListener("click", () => sendRequests(5));
-    document.getElementById("diag").addEventListener("click", inspectContext);
-    document.getElementById("clear").addEventListener("click", () => { logEl.textContent = ""; });
+    document.addEventListener("visibilitychange", () => {
+      log(`VIS -> ${document.visibilityState} armed=${armedForReturn}`);
+      if (document.visibilityState === "visible" && armedForReturn) {
+        armedForReturn = false;
+        setTimeout(() => singleConnect("post-return"), 300);
+      }
+    });
+
+    window.addEventListener("pagehide", (e) => {
+      log(`EVENT pagehide persisted=${e.persisted}`);
+    });
+
+    window.addEventListener("pageshow", (e) => {
+      log(`EVENT pageshow persisted=${e.persisted}`);
+    });
+
+    document.getElementById("connect").addEventListener("click", () => singleConnect("manual"));
+    document.getElementById("signMsg").addEventListener("click", singleSignMessage);
+    document.getElementById("waitHide").addEventListener("click", () => {
+      armedForReturn = true;
+      log("Armed: pindah tab / tunggu auto-lock, lalu kembali ke halaman ini untuk 1x connect.");
+    });
+    document.getElementById("inspect").addEventListener("click", () => {
+      const w = pickWallet();
+      const feats = Object.keys(w?.features || {});
+      log(`origin=${location.origin} wallet=${w?.name || "none"} features=[${feats.join(", ")}]`);
+    });
+    document.getElementById("clear").addEventListener("click", () => {
+      logEl.textContent = "";
+    });
     document.getElementById("copy").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(logEl.textContent);
@@ -217,7 +277,6 @@
     listenWalletStandard((list) => {
       log(`Provider terdeteksi: ${list.map((w) => w.name || "(unnamed)").join(", ")}`);
     });
-    inspectContext();
   </script>
 </body>
 </html>
