@@ -1,69 +1,152 @@
-<script>
-  function collectWallets() {
-    const found = new Map();
-    const add = (w) => {
-      if (!w || typeof w !== "object") return;
-      const features = w.features || {};
-      if (features["standard:connect"] || features["sui:signTransaction"]) {
-        const key = w.name || `wallet-${found.size}`;
-        found.set(key, w);
-      }
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wallet Standard Queue Observer</title>
+  <style>
+    body { font-family: system-ui, sans-serif; padding: 16px; line-height: 1.4; }
+    button { padding: 10px 16px; font-size: 15px; cursor: pointer; }
+    pre { background: #111; color: #eee; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <button id="run" type="button">Run Burst Test</button>
+  <button id="diag" type="button">Inspect Context</button>
+  <pre id="log"></pre>
+
+  <script>
+    const logEl = document.getElementById("log");
+    let detectedWallets = [];
+
+    const log = (msg) => {
+      logEl.textContent += `[${new Date().toISOString()}] ${msg}\n`;
     };
 
-    // 1. Cek properti global umum di WebView / dApp browser
-    for (const k of ["suiWallet", "slush", "slushWallet", "wallet", "sui"]) {
-      const v = window[k];
-      if (v) {
-        add(v);
-        add(v.wallet);
-        add(v.provider);
+    function dedupeWallets(list) {
+      const map = new Map();
+      for (const w of list) {
+        if (!w || typeof w !== "object") continue;
+        const key = w.name || w.chains?.[0] || `wallet-${map.size}`;
+        if (!map.has(key)) map.set(key, w);
       }
+      return Array.from(map.values());
     }
 
-    // 2. Scan properti enumerable/non-enumerable yang memuat fitur Wallet Standard
-    for (const key of Object.getOwnPropertyNames(window)) {
-      try {
-        const val = window[key];
-        if (val && typeof val === "object" && val.features) add(val);
-      } catch (_) {}
+    function collectWallets() {
+      const found = new Map();
+      const add = (w) => {
+        if (!w || typeof w !== "object") return;
+        const features = w.features || {};
+        if (features["standard:connect"] || features["sui:signTransaction"]) {
+          const key = w.name || `wallet-${found.size}`;
+          found.set(key, w);
+        }
+      };
+
+      // 1. Cek properti global umum di WebView / dApp browser
+      for (const k of ["suiWallet", "slush", "slushWallet", "wallet", "sui"]) {
+        const v = window[k];
+        if (v) {
+          add(v);
+          add(v.wallet);
+          add(v.provider);
+        }
+      }
+
+      // 2. Scan properti enumerable/non-enumerable yang memuat fitur Wallet Standard
+      for (const key of Object.getOwnPropertyNames(window)) {
+        try {
+          const val = window[key];
+          if (val && typeof val === "object" && val.features) add(val);
+        } catch (_) {}
+      }
+
+      return Array.from(found.values());
     }
 
-    return Array.from(found.values());
-  }
+    function listenWalletStandard(onFound) {
+      const existing = collectWallets();
+      if (existing.length) onFound(existing);
 
-  function listenWalletStandard(onFound) {
-    const existing = collectWallets();
-    if (existing.length) onFound(existing);
-
-    const api = {
-      register(...wallets) {
-        wallets.forEach((w) => {
+      const api = {
+        register(...wallets) {
           window.__detectedWallets = window.__detectedWallets || [];
-          window.__detectedWallets.push(w);
-        });
-        const list = collectWallets().concat(window.__detectedWallets || []);
-        if (list.length) onFound(list);
-      },
-    };
+          window.__detectedWallets.push(...wallets);
+          const list = dedupeWallets(collectWallets().concat(window.__detectedWallets));
+          if (list.length) onFound(list);
+        },
+      };
 
-    window.addEventListener("wallet-standard:register-wallet", (ev) => {
-      try {
-        if (typeof ev.detail === "function") ev.detail(api);
-      } catch (_) {}
+      window.addEventListener("wallet-standard:register-wallet", (ev) => {
+        try {
+          if (typeof ev.detail === "function") ev.detail(api);
+        } catch (_) {}
+      });
+
+      window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: api }));
+
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries += 1;
+        const list = dedupeWallets(collectWallets().concat(window.__detectedWallets || []));
+        if (list.length) {
+          clearInterval(timer);
+          onFound(list);
+        } else if (tries >= 20) {
+          clearInterval(timer);
+        }
+      }, 250);
+    }
+
+    function pickTargetWallet() {
+      const direct = window.navigator?.wallets?.get?.() || [];
+      const merged = dedupeWallets([...detectedWallets, ...direct, ...collectWallets()]);
+      return merged.find((w) => /slush|sui/i.test(w?.name || "")) || merged[0] || null;
+    }
+
+    async function sendBurst(count = 5) {
+      const wallet = pickTargetWallet();
+      if (!wallet) {
+        log("Wallet provider belum terdeteksi di registry.");
+        return;
+      }
+
+      const connectFeature = wallet.features?.["standard:connect"];
+      if (!connectFeature?.connect) {
+        log(`Wallet "${wallet.name || "unknown"}" terdeteksi, tapi fitur standard:connect tidak ada.`);
+        return;
+      }
+
+      const tasks = Array.from({ length: count }, (_, i) =>
+        connectFeature
+          .connect()
+          .then((res) => log(`#${i} RESOLVED accounts=${res?.accounts?.length ?? 0}`))
+          .catch((err) => log(`#${i} REJECTED ${err?.message || err}`))
+      );
+
+      log(`Mengirim ${count} permintaan beruntun ke "${wallet.name || "unknown"}"...`);
+      await Promise.allSettled(tasks);
+    }
+
+    function inspectContext() {
+      const keys = Object.getOwnPropertyNames(window).filter((k) =>
+        /sui|slush|wallet|provider|eth|solana|phantom/i.test(k)
+      );
+      log(
+        `secureContext=${window.isSecureContext} topFrame=${window === window.top} origin=${location.origin} keys=[${keys.join(", ")}]`
+      );
+    }
+
+    listenWalletStandard((list) => {
+      detectedWallets = dedupeWallets([...detectedWallets, ...list]);
+      const names = detectedWallets.map((w) => w.name || "(unnamed)").join(", ");
+      log(`Provider terdeteksi: ${names}`);
     });
 
-    window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: api }));
-
-    let tries = 0;
-    const timer = setInterval(() => {
-      tries += 1;
-      const list = collectWallets().concat(window.__detectedWallets || []);
-      if (list.length) {
-        clearInterval(timer);
-        onFound(list);
-      } else if (tries >= 20) {
-        clearInterval(timer);
-      }
-    }, 250);
-  }
-</script>
+    document.getElementById("run").addEventListener("click", () => sendBurst(5));
+    document.getElementById("diag").addEventListener("click", inspectContext);
+    inspectContext();
+  </script>
+</body>
+</html>
