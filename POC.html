@@ -1,50 +1,69 @@
-<!doctype html>
-<html lang="id">
-<head>
-  <meta charset="utf-8" />
-  <title>Wallet Standard Queue Observer</title>
-</head>
-<body>
-  <button id="run">Run Burst Test</button>
-  <pre id="log"></pre>
-
-  <script>
-    const logEl = document.getElementById("log");
-    const log = (msg) => {
-      logEl.textContent += `[${new Date().toISOString()}] ${msg}\n`;
+<script>
+  function collectWallets() {
+    const found = new Map();
+    const add = (w) => {
+      if (!w || typeof w !== "object") return;
+      const features = w.features || {};
+      if (features["standard:connect"] || features["sui:signTransaction"]) {
+        const key = w.name || `wallet-${found.size}`;
+        found.set(key, w);
+      }
     };
 
-    function getSuiWallet() {
-      // Sesuaikan dengan Wallet Standard registry yang tersedia di halaman uji
-      const wallets = window.navigator?.wallets?.get?.() || [];
-      return wallets.find((w) => /slush|sui/i.test(w.name)) || null;
+    // 1. Cek properti global umum di WebView / dApp browser
+    for (const k of ["suiWallet", "slush", "slushWallet", "wallet", "sui"]) {
+      const v = window[k];
+      if (v) {
+        add(v);
+        add(v.wallet);
+        add(v.provider);
+      }
     }
 
-    async function sendBurst(count = 5) {
-      const wallet = getSuiWallet();
-      if (!wallet) {
-        log("Wallet provider belum terdeteksi di registry.");
-        return;
-      }
-
-      const connectFeature = wallet.features?.["standard:connect"];
-      if (!connectFeature?.connect) {
-        log("Fitur standard:connect tidak tersedia.");
-        return;
-      }
-
-      const tasks = Array.from({ length: count }, (_, i) =>
-        connectFeature
-          .connect()
-          .then((res) => log(`#${i} RESOLVED accounts=${res?.accounts?.length ?? 0}`))
-          .catch((err) => log(`#${i} REJECTED ${err?.message || err}`))
-      );
-
-      log(`Mengirim ${count} permintaan beruntun (cek status lock/service worker)...`);
-      await Promise.allSettled(tasks);
+    // 2. Scan properti enumerable/non-enumerable yang memuat fitur Wallet Standard
+    for (const key of Object.getOwnPropertyNames(window)) {
+      try {
+        const val = window[key];
+        if (val && typeof val === "object" && val.features) add(val);
+      } catch (_) {}
     }
 
-    document.getElementById("run").addEventListener("click", () => sendBurst(5));
-  </script>
-</body>
-</html>
+    return Array.from(found.values());
+  }
+
+  function listenWalletStandard(onFound) {
+    const existing = collectWallets();
+    if (existing.length) onFound(existing);
+
+    const api = {
+      register(...wallets) {
+        wallets.forEach((w) => {
+          window.__detectedWallets = window.__detectedWallets || [];
+          window.__detectedWallets.push(w);
+        });
+        const list = collectWallets().concat(window.__detectedWallets || []);
+        if (list.length) onFound(list);
+      },
+    };
+
+    window.addEventListener("wallet-standard:register-wallet", (ev) => {
+      try {
+        if (typeof ev.detail === "function") ev.detail(api);
+      } catch (_) {}
+    });
+
+    window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: api }));
+
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      const list = collectWallets().concat(window.__detectedWallets || []);
+      if (list.length) {
+        clearInterval(timer);
+        onFound(list);
+      } else if (tries >= 20) {
+        clearInterval(timer);
+      }
+    }, 250);
+  }
+</script>
