@@ -3,79 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Wallet Standard Queue Observer</title>
+  <title>Wallet Standard Queue Observer v3</title>
   <style>
-    body { font-family: system-ui, sans-serif; padding: 16px; line-height: 1.4; }
-    button { padding: 10px 16px; font-size: 15px; cursor: pointer; }
-    pre { background: #111; color: #eee; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
-  </style>
-</head>
-<body>
-  <button id="run" type="button">Run Burst Test</button>
-  <button id="diag" type="button">Inspect Context</button>
-  <pre id="log"></pre>
-
-  <script>
-    const logEl = document.getElementById("log");
-    let detectedWallets = [];
-
-    const log = (msg) => {
-      logEl.textContent += `[${new Date().toISOString()}] ${msg}\n`;
-    };
-
-    function dedupeWallets(list) {
-      const map = new Map();
-      for (const w of list) {
-        if (!w || typeof w !== "object") continue;
-        const key = w.name || w.chains?.[0] || `wallet-${map.size}`;
-        if (!map.has(key)) map.set(key, w);
-      }
-      return Array.from(map.values());
-    }
-
-    function collectWallets() {
-      const found = new Map();
-      const add = (w) => {
-        if (!w || typeof w !== "object") return;
-        const features = w.features || {};
-        if (features["standard:connect"] || features["sui:signTransaction"]) {
-          const key = w.name || `wallet-${found.size}`;
-          found.set(key, w);
-        }
-      };
-
-      // 1. Cek properti global umum di WebView / dApp browser
-      for (const k of ["suiWallet", "slush", "slushWallet", "wallet", "sui"]) {
-        const v = window[k];
-        if (v) {
-          add(v);
-          add(v.wallet);
-          add(v.provider);
-        }
-      }
-
-      // 2. Scan properti enumerable/non-enumerable yang memuat fitur Wallet Standard
-      for (const key of Object.getOwnPropertyNames(window)) {
-        try {
-          const val = window[key];
-          if (val && typeof val === "object" && val.features) add(val);
-        } catch (_) {}
-      }
-
-      return Array.from(found.values());
-    }<!doctype html>
-<html lang="id">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Wallet Standard Queue Observer v2</title>
-  <style>
-    body { font-family: system-ui, sans-serif; padding: 16px; line-height: 1.4; }
+    body { font-family: system-ui, -apple-system, sans-serif; padding: 16px; line-height: 1.4; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     button { padding: 10px 14px; font-size: 14px; cursor: pointer; }
     pre {
       background: #111; color: #eee; padding: 12px; border-radius: 8px;
-      white-space: pre-wrap; word-break: break-word; font-size: 12px; max-height: 65vh; overflow: auto;
+      white-space: pre-wrap; word-break: break-word; font-size: 12px;
+      min-height: 180px; max-height: 65vh; overflow: auto;
     }
   </style>
 </head>
@@ -87,168 +23,183 @@
     <button id="copy" type="button">Copy Log</button>
     <button id="clear" type="button">Clear</button>
   </div>
-  <pre id="log"></pre>
+  <pre id="log">booting...</pre>
 
   <script>
     const logEl = document.getElementById("log");
     let detectedWallets = [];
     let seq = 0;
 
-    const log = (msg) => {
-      logEl.textContent += `[${new Date().toISOString()}] ${msg}\n`;
+    function log(msg) {
+      const line = `[${new Date().toISOString().slice(11, 23)}] ${msg}`;
+      logEl.textContent += (logEl.textContent === "booting..." ? "" : "\n") + line;
       logEl.scrollTop = logEl.scrollHeight;
-    };
+    }
+
+    window.addEventListener("error", (e) => {
+      log(`ERR window: ${e.message} @ ${e.filename || "?"}:${e.lineno || 0}`);
+    });
+    window.addEventListener("unhandledrejection", (e) => {
+      const r = e.reason;
+      log(`ERR promise: ${r?.code || r?.name || r?.message || String(r)}`);
+    });
+
+    function safeGet(obj, prop) {
+      try { return obj[prop]; } catch (_) { return undefined; }
+    }
 
     function dedupeWallets(list) {
       const map = new Map();
       for (const w of list) {
         if (!w || typeof w !== "object") continue;
-        const key = w.name || w.chains?.[0] || `wallet-${map.size}`;
+        const key = String(w.name || w.chains?.[0] || map.size);
         if (!map.has(key)) map.set(key, w);
       }
       return Array.from(map.values());
     }
 
     function collectWallets() {
-      const found = new Map();
+      const found = [];
       const add = (w) => {
         if (!w || typeof w !== "object") return;
-        const features = w.features || {};
-        if (features["standard:connect"] || features["sui:signTransaction"]) {
-          const key = w.name || `wallet-${found.size}`;
-          found.set(key, w);
+        const f = safeGet(w, "features");
+        if (f && (f["standard:connect"] || f["sui:signTransaction"])) {
+          found.push(w);
         }
       };
 
-      for (const k of ["suiWallet", "slush", "slushWallet", "wallet", "sui"]) {
-        const v = window[k];
+      const candidates = [
+        "suiWallet", "slush", "slushWallet", "wallet", "sui",
+        "__suiWallet", "__slush", "suiet", "martian", "okxwallet"
+      ];
+      for (const k of candidates) {
+        const v = safeGet(window, k);
         if (v) {
           add(v);
-          add(v.wallet);
-          add(v.provider);
+          add(safeGet(v, "wallet"));
+          add(safeGet(v, "provider"));
         }
       }
 
-      for (const key of Object.getOwnPropertyNames(window)) {
-        try {
-          const val = window[key];
-          if (val && typeof val === "object" && val.features) add(val);
-        } catch (_) {}
+      try {
+        const keys = Object.keys(window);
+        for (const k of keys) {
+          if (/sui|slush|wallet|provider/i.test(k)) add(safeGet(window, k));
+        }
+      } catch (e) {
+        log(`WARN keys: ${e?.message || e}`);
       }
 
-      return Array.from(found.values());
+      return dedupeWallets(found);
     }
 
     function listenWalletStandard(onFound) {
-      const existing = collectWallets();
-      if (existing.length) onFound(existing);
+      const initial = collectWallets();
+      if (initial.length) onFound(initial);
 
       const api = {
         register(...wallets) {
-          window.__detectedWallets = window.__detectedWallets || [];
-          window.__detectedWallets.push(...wallets);
-          const list = dedupeWallets(collectWallets().concat(window.__detectedWallets));
-          if (list.length) onFound(list);
-        },
+          detectedWallets = dedupeWallets([...detectedWallets, ...wallets]);
+          if (detectedWallets.length) onFound(detectedWallets);
+        }
       };
 
       window.addEventListener("wallet-standard:register-wallet", (ev) => {
         try {
           if (typeof ev.detail === "function") ev.detail(api);
-        } catch (_) {}
+        } catch (e) {
+          log(`WARN register-wallet: ${e?.message || e}`);
+        }
       });
 
-      window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: api }));
+      try {
+        window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: api }));
+      } catch (e) {
+        log(`WARN app-ready: ${e?.message || e}`);
+      }
 
       let tries = 0;
       const timer = setInterval(() => {
         tries += 1;
-        const list = dedupeWallets(collectWallets().concat(window.__detectedWallets || []));
+        const list = dedupeWallets([...detectedWallets, ...collectWallets()]);
         if (list.length) {
           clearInterval(timer);
+          detectedWallets = list;
           onFound(list);
-        } else if (tries >= 20) {
+        } else if (tries >= 16) {
           clearInterval(timer);
+          log("INFO polling selesai: belum ada provider di window.");
         }
       }, 250);
     }
 
     function pickTargetWallet() {
-      const direct = window.navigator?.wallets?.get?.() || [];
+      let direct = [];
+      try {
+        const fn = navigator?.wallets?.get;
+        if (typeof fn === "function") direct = fn.call(navigator.wallets) || [];
+      } catch (_) {}
       const merged = dedupeWallets([...detectedWallets, ...direct, ...collectWallets()]);
-      return merged.find((w) => /slush|sui/i.test(w?.name || "")) || merged[0] || null;
+      return merged.find((w) => /slush|sui/i.test(String(w?.name || ""))) || merged[0] || null;
     }
 
-    function connectWithTimeout(connectFn, id, timeoutMs = 8000) {
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          log(`#${id} TIMEOUT (${timeoutMs}ms) vis=${document.visibilityState}`);
+    function connectOnce(connectFn, reqId, timeoutMs = 8000) {
+      let done = false;
+      const t = setTimeout(() => {
+        if (!done) {
+          done = true;
+          log(`#${reqId} TIMEOUT vis=${document.visibilityState}`);
         }
       }, timeoutMs);
 
       Promise.resolve()
         .then(() => connectFn())
         .then((res) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          const addrs = (res?.accounts || []).map((a) => a.address || a.label || "").filter(Boolean);
-          log(`#${id} RESOLVED count=${addrs.length} vis=${document.visibilityState}`);
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          const n = Array.isArray(res?.accounts) ? res.accounts.length : 0;
+          log(`#${reqId} RESOLVED accounts=${n} vis=${document.visibilityState}`);
         })
         .catch((err) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          const detail = err?.code || err?.name || err?.message || String(err);
-          log(`#${id} REJECTED ${detail} vis=${document.visibilityState}`);
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          const msg = err?.code || err?.name || err?.message || String(err);
+          log(`#${reqId} REJECTED ${msg} vis=${document.visibilityState}`);
         });
     }
 
-    function sendRequests(count = 5) {
+    function sendRequests(count) {
       const wallet = pickTargetWallet();
       if (!wallet) {
-        log("Wallet provider belum terdeteksi di registry.");
+        log("Provider belum terdeteksi.");
         return;
       }
-
       const connectFn = wallet.features?.["standard:connect"]?.connect;
-      if (!connectFn) {
-        log(`Wallet "${wallet.name || "unknown"}" tidak punya standard:connect.`);
+      if (typeof connectFn !== "function") {
+        log(`"${wallet.name || "wallet"}" tidak punya standard:connect.`);
         return;
       }
-
-      const batchId = ++seq;
-      log(`Batch ${batchId}: kirim ${count} request ke "${wallet.name || "unknown"}" (vis=${document.visibilityState})`);
-
+      const batch = ++seq;
+      log(`Batch ${batch}: kirim ${count}x ke "${wallet.name || "wallet"}"`);
       for (let i = 0; i < count; i++) {
-        const reqId = `${batchId}.${i}`;
-        connectWithTimeout(connectFn, reqId, 8000);
+        connectOnce(connectFn, `${batch}.${i}`, 8000);
       }
     }
 
     function inspectContext() {
-      const keys = Object.getOwnPropertyNames(window).filter((k) =>
-        /sui|slush|wallet|provider|eth|solana|phantom/i.test(k)
-      );
+      let keys = [];
+      try {
+        keys = Object.keys(window).filter((k) => /sui|slush|wallet|provider/i.test(k));
+      } catch (_) {}
       log(
-        `vis=${document.visibilityState} secure=${window.isSecureContext} top=${window === window.top} origin=${location.origin} keys=[${keys.join(", ")}]`
+        `vis=${document.visibilityState} top=${window === window.top} origin=${location.origin} keys=[${keys.join(", ")}]`
       );
     }
 
-    document.addEventListener("visibilitychange", () => {
-      log(`EVENT visibilitychange -> ${document.visibilityState}`);
-    });
-    window.addEventListener("pagehide", () => {
-      log("EVENT pagehide");
-    });
-
-    listenWalletStandard((list) => {
-      detectedWallets = dedupeWallets([...detectedWallets, ...list]);
-      const names = detectedWallets.map((w) => w.name || "(unnamed)").join(", ");
-      log(`Provider terdeteksi: ${names}`);
-    });
+    document.addEventListener("visibilitychange", () => log(`VIS -> ${document.visibilityState}`));
+    window.addEventListener("pagehide", () => log("EVENT pagehide"));
 
     document.getElementById("single").addEventListener("click", () => sendRequests(1));
     document.getElementById("run").addEventListener("click", () => sendRequests(5));
@@ -257,12 +208,15 @@
     document.getElementById("copy").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(logEl.textContent);
-        log("Log disalin ke clipboard.");
+        log("Copied.");
       } catch (e) {
-        log(`Gagal copy clipboard: ${e?.message || e}`);
+        log(`Copy gagal: ${e?.message || e}`);
       }
     });
 
+    listenWalletStandard((list) => {
+      log(`Provider terdeteksi: ${list.map((w) => w.name || "(unnamed)").join(", ")}`);
+    });
     inspectContext();
   </script>
 </body>
