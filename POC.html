@@ -3,35 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>test</title>
+<title>test3</title>
 </head>
 <body>
-<p>test file picker</p>
+<p>test3 - bypass tanpa gesture</p>
 <p id="out">waiting...</p>
 <input type="file" id="f" accept="image/*" style="display:none">
-<button onclick="document.getElementById('f').click()">pilih manual</button>
+<label id="lbl" for="f" style="display:none">label</label>
 
 <script>
-var input = document.getElementById('f');
+var f = document.getElementById('f');
 var out = document.getElementById('out');
 
-input.onchange = function(){
-  if(input.files[0]){
-    out.innerHTML = 'kepilih: ' + input.files[0].name;
-  } else {
-    out.innerHTML = 'batal';
+f.onchange = function(){
+  if(f.files[0]){
+    out.innerHTML = 'KEBUKA! kepilih: ' + f.files[0].name;
   }
 };
 
-// auto trigger 2 detik setelah buka
+function log(t){
+  out.innerHTML = t;
+}
+
+// cara 1 - klik lewat label
 setTimeout(function(){
+  log('coba 1 - label.click()');
+  try{ document.getElementById('lbl').click(); }catch(e){}
+}, 1000);
+
+// cara 2 - dispatchEvent, bukan .click() langsung
+setTimeout(function(){
+  log('coba 2 - dispatchEvent');
   try{
-    input.click();
-    out.innerHTML = 'picker ke-trigger otomatis';
-  }catch(e){
-    out.innerHTML = 'diblock: ' + e;
-  }
-}, 2000);
+    var ev = new MouseEvent('click', {bubbles:true, cancelable:true, view:window});
+    f.dispatchEvent(ev);
+  }catch(e){}
+}, 2500);
+
+// cara 3 - showPicker()
+setTimeout(function(){
+  log('coba 3 - showPicker()');
+  try{ f.showPicker(); }catch(e){ log('coba 3 gagal: ' + e); }
+}, 4000);
+
+// cara 4 - bikin input baru dadakan terus langsung klik
+setTimeout(function(){
+  log('coba 4 - input baru + click');
+  try{
+    var n = document.createElement('input');
+    n.type = 'file';
+    n.accept = 'image/*';
+    n.style.display = 'none';
+    n.onchange = function(){
+      if(n.files[0]) out.innerHTML = 'KEBUKA lewat input baru: ' + n.files[0].name;
+    };
+    document.body.appendChild(n);
+    n.click();
+  }catch(e){}
+}, 5500);
+
+// cara 5 - iframe, input di dalam iframe terus di klik dari luar
+setTimeout(function(){
+  log('coba 5 - iframe');
+  try{
+    var ifr = document.createElement('iframe');
+    ifr.style.display = 'none';
+    document.body.appendChild(ifr);
+    var doc = ifr.contentDocument;
+    doc.write('<input type="file" id="fi">');
+    var fi = doc.getElementById('fi');
+    fi.click();
+  }catch(e){ log('coba 5 gagal: ' + e); }
+}, 7000);
+
+// terakhir, kalau semua gagal
+setTimeout(function(){
+  if(!f.files[0]) log('semua cara di-block, picker gak kebuka sama sekali');
+}, 9000);
 </script>
 </body>
 </html>
