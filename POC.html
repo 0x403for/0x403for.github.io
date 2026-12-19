@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="script-src 'none'">
-<title>test csp svg</title>
+<title>test csp form</title>
 </head>
 <body>
-<p>test csp svg - TEST ONLY</p>
-<p>CSP-nya: script-src 'none', harusnya gak ada alert sama sekali.</p>
-<svg><animate onbegin="alert('CSP BYPASS via svg - TEST ONLY')" attributeName="x" dur="1s"></animate></svg>
-<p>Kalau alert muncul, berarti CSP ke-bypass lewat svg.</p>
+<p>test csp form - TEST ONLY</p>
+<p>CSP: script-src 'none', harusnya gak ada alert.</p>
+<form action="javascript:alert('CSP BYPASS via form - TEST ONLY')">
+<input type="submit" value="1. KLIK - SUBMIT FORM">
+</form>
 </body>
 </html>
