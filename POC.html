@@ -1,239 +1,100 @@
-<!doctype html>
-<html lang="id">
+<!DOCTYPE html>
+<html>
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Single-Action Lock/Unlock State Observer</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; padding: 16px; line-height: 1.4; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    button { padding: 10px 14px; font-size: 14px; cursor: pointer; }
-    pre {
-      background: #111; color: #eee; padding: 12px; border-radius: 8px;
-      white-space: pre-wrap; word-break: break-word; font-size: 12px;
-      min-height: 220px; max-height: 68vh; overflow: auto;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion Test - TEST ONLY</title>
+<style>
+body{font-family:Arial;padding:16px;background:#f2f2f2}
+.box{background:white;padding:16px;margin:12px 0;border-radius:10px}
+button{width:100%;padding:16px;font-size:16px;background:blue;color:white;border:0;border-radius:10px}
+#log{font-family:monospace;font-size:13px;white-space:pre-wrap;background:#eee;padding:10px}
+</style>
 </head>
 <body>
-  <div class="row">
-    <button id="connect" type="button">1. Single Connect</button>
-    <button id="signMsg" type="button">2. Single SignMessage</button>
-    <button id="waitHide" type="button">3. Arm Hide/Lock Probe</button>
-    <button id="inspect" type="button">Inspect Context</button>
-    <button id="copy" type="button">Copy Log</button>
-    <button id="clear" type="button">Clear</button>
-  </div>
-  <pre id="log">ready...</pre>
 
-  <script>
-    const logEl = document.getElementById("log");
-    let detectedWallets = [];
-    let lastAccounts = [];
-    let armedForReturn = false;
-    let seq = 0;
+<h2>Motion / Gyroscope Test</h2>
+<p>TEST ONLY - JANGAN DIPAKE BUAT HAL LAIN</p>
 
-    function log(msg) {
-      const ts = new Date().toISOString().slice(11, 23);
-      const line = `[${ts}] ${msg}`;
-      logEl.textContent = (logEl.textContent === "ready..." ? "" : logEl.textContent + "\n") + line;
-      logEl.scrollTop = logEl.scrollHeight;
-    }
+<div class="box">
+<p><b>Status:</b> <span id="status">Belum mulai</span></p>
+<p><b>Permission API:</b> <span id="perm">-</span></p>
+</div>
 
-    window.addEventListener("error", (e) => {
-      log(`ERR window: ${e.message}`);
-    });
-    window.addEventListener("unhandledrejection", (e) => {
-      const r = e.reason;
-      log(`ERR promise: ${r?.code || r?.name || r?.message || String(r)}`);
-    });
+<button onclick="start()">1. START TEST</button>
 
-    function safeGet(obj, k) {
-      try { return obj[k]; } catch (_) { return undefined; }
-    }
+<div class="box">
+<p><b>Acceleration:</b></p>
+<p id="acc">-</p>
+<p><b>Rotation Rate:</b></p>
+<p id="rot">-</p>
+<p><b>Orientation:</b></p>
+<p id="ori">-</p>
+</div>
 
-    function dedupe(list) {
-      const m = new Map();
-      for (const w of list) {
-        if (!w || typeof w !== "object") continue;
-        const key = String(w.name || w.chains?.[0] || m.size);
-        if (!m.has(key)) m.set(key, w);
+<div class="box">
+<p><b>Log:</b></p>
+<div id="log">-</div>
+</div>
+
+<div class="box">
+<p>2. Abis pencet START, goyang-goyang HP lu 3 detik.</p>
+<p>3. Cek: muncul popup izin "Allow Motion?" atau langsung kebaca angkanya?</p>
+<p>4. Bandingin 【entity-Firefox¦canonical_name=Firefox】 iOS vs Safari.</p>
+<p>Kalau di 【entity-Firefox¦canonical_name=Firefox】 langsung kebaca tanpa popup, di Safari minta izin dulu, itu bug.</p>
+</div>
+
+<script>
+function log(t){
+  document.getElementById('log').innerText = t + '\n' + document.getElementById('log').innerText;
+}
+
+function showMotion(e){
+  let a = e.acceleration;
+  let r = e.rotationRate;
+  if(a){
+    document.getElementById('acc').innerText = 'x=' + a.x + ' y=' + a.y + ' z=' + a.z;
+  }
+  if(r){
+    document.getElementById('rot').innerText = 'alpha=' + r.alpha + ' beta=' + r.beta + ' gamma=' + r.gamma;
+  }
+  document.getElementById('status').innerText = 'DATA KE-BACA';
+}
+
+function showOri(e){
+  document.getElementById('ori').innerText = 'alpha=' + e.alpha + ' beta=' + e.beta + ' gamma=' + e.gamma;
+}
+
+function start(){
+  // Cek apakah API permission ada
+  if(typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'){
+    document.getElementById('perm').innerText = 'requestPermission ADA - iOS 13+';
+    DeviceMotionEvent.requestPermission().then(s=>{
+      document.getElementById('status').innerText = 'Permission: ' + s;
+      log('DeviceMotion permission: ' + s);
+      if(s === 'granted'){
+        window.addEventListener('devicemotion', showMotion);
+        window.addEventListener('deviceorientation', showOri);
       }
-      return Array.from(m.values());
-    }
-
-    function collectWallets() {
-      const out = [];
-      const add = (w) => {
-        if (!w || typeof w !== "object") return;
-        const f = safeGet(w, "features");
-        if (f && (f["standard:connect"] || f["sui:signPersonalMessage"] || f["sui:signTransaction"])) {
-          out.push(w);
-        }
-      };
-
-      for (const k of ["suiWallet", "slush", "slushWallet", "wallet", "sui", "__slush"]) {
-        const v = safeGet(window, k);
-        if (v) { add(v); add(safeGet(v, "wallet")); add(safeGet(v, "provider")); }
-      }
-
-      try {
-        for (const k of Object.keys(window)) {
-          if (/sui|slush|wallet|provider/i.test(k)) add(safeGet(window, k));
-        }
-      } catch (_) {}
-
-      return dedupe(out);
-    }
-
-    function listenWalletStandard(onFound) {
-      const initial = collectWallets();
-      if (initial.length) {
-        detectedWallets = dedupe([...detectedWallets, ...initial]);
-        onFound(detectedWallets);
-      }
-
-      const api = {
-        register(...wallets) {
-          detectedWallets = dedupe([...detectedWallets, ...wallets]);
-          if (detectedWallets.length) onFound(detectedWallets);
-        }
-      };
-
-      window.addEventListener("wallet-standard:register-wallet", (ev) => {
-        try { if (typeof ev.detail === "function") ev.detail(api); } catch (_) {}
-      });
-
-      try {
-        window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: api }));
-      } catch (_) {}
-
-      let tries = 0;
-      const timer = setInterval(() => {
-        tries += 1;
-        const list = dedupe([...detectedWallets, ...collectWallets()]);
-        if (list.length) {
-          detectedWallets = list;
-          clearInterval(timer);
-          onFound(list);
-        } else if (tries >= 16) {
-          clearInterval(timer);
-        }
-      }, 250);
-    }
-
-    function pickWallet() {
-      let direct = [];
-      try {
-        const fn = navigator?.wallets?.get;
-        if (typeof fn === "function") direct = fn.call(navigator.wallets) || [];
-      } catch (_) {}
-      const merged = dedupe([...detectedWallets, ...direct, ...collectWallets()]);
-      return merged.find((w) => /slush|sui/i.test(String(w?.name || ""))) || merged[0] || null;
-    }
-
-    function summarizeAccounts(accounts) {
-      if (!Array.isArray(accounts)) return [];
-      return accounts.map((a) => String(a?.address || a?.label || "").slice(0, 10)).filter(Boolean);
-    }
-
-    function withTimeout(promise, ms, label) {
-      return new Promise((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error(`TIMEOUT_${ms}ms (${label})`)), ms);
-        Promise.resolve(promise)
-          .then((v) => { clearTimeout(t); resolve(v); })
-          .catch((e) => { clearTimeout(t); reject(e); });
-      });
-    }
-
-    async function singleConnect(tag = "manual") {
-      const w = pickWallet();
-      const fn = w?.features?.["standard:connect"]?.connect;
-      if (typeof fn !== "function") {
-        log(`[${tag}] standard:connect tidak tersedia.`);
-        return;
-      }
-      const id = ++seq;
-      const t0 = performance.now();
-      log(`#${id} [${tag}] CONNECT start vis=${document.visibilityState}`);
-      try {
-        const res = await withTimeout(fn(), 10000, "connect");
-        const addrs = summarizeAccounts(res?.accounts);
-        const changed = JSON.stringify(addrs) !== JSON.stringify(lastAccounts);
-        lastAccounts = addrs;
-        const dt = Math.round(performance.now() - t0);
-        log(`#${id} [${tag}] CONNECT ok ${dt}ms count=${addrs.length} changed=${changed} addrs=[${addrs.join(",")}]`);
-      } catch (err) {
-        const dt = Math.round(performance.now() - t0);
-        log(`#${id} [${tag}] CONNECT err ${dt}ms: ${err?.code || err?.message || String(err)}`);
-      }
-    }
-
-    async function singleSignMessage() {
-      const w = pickWallet();
-      const feat = w?.features?.["sui:signPersonalMessage"];
-      const account = w?.accounts?.[0];
-      if (typeof feat?.signPersonalMessage !== "function" || !account) {
-        log("signPersonalMessage belum siap (jalankan Single Connect dulu atau cek fitur).");
-        return;
-      }
-      const id = ++seq;
-      const msgBytes = new TextEncoder().encode(`lock-probe-${id}-${Date.now()}`);
-      log(`#${id} SIGN_MSG start account=${String(account.address || "").slice(0, 10)}`);
-      try {
-        const res = await withTimeout(
-          feat.signPersonalMessage({ message: msgBytes, account }),
-          10000,
-          "signPersonalMessage"
-        );
-        log(`#${id} SIGN_MSG ok sigLen=${res?.signature?.length ?? 0}`);
-      } catch (err) {
-        log(`#${id} SIGN_MSG err: ${err?.code || err?.message || String(err)}`);
-      }
-    }
-
-    document.addEventListener("visibilitychange", () => {
-      log(`VIS -> ${document.visibilityState} armed=${armedForReturn}`);
-      if (document.visibilityState === "visible" && armedForReturn) {
-        armedForReturn = false;
-        setTimeout(() => singleConnect("post-return"), 300);
-      }
+    }).catch(e=>{
+      log('Permission error: ' + e);
     });
+  } else {
+    document.getElementById('perm').innerText = 'requestPermission TIDAK ADA - langsung baca tanpa izin?';
+    log('No requestPermission API. Coba langsung listen...');
+    window.addEventListener('devicemotion', showMotion);
+    window.addEventListener('deviceorientation', showOri);
+    document.getElementById('status').innerText = 'Listening tanpa permission... goyang HP';
+  }
 
-    window.addEventListener("pagehide", (e) => {
-      log(`EVENT pagehide persisted=${e.persisted}`);
+  // Juga coba orientation tanpa permission
+  if(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+    DeviceOrientationEvent.requestPermission().then(s=>{
+      log('DeviceOrientation permission: ' + s);
     });
+  }
+}
+</script>
 
-    window.addEventListener("pageshow", (e) => {
-      log(`EVENT pageshow persisted=${e.persisted}`);
-    });
-
-    document.getElementById("connect").addEventListener("click", () => singleConnect("manual"));
-    document.getElementById("signMsg").addEventListener("click", singleSignMessage);
-    document.getElementById("waitHide").addEventListener("click", () => {
-      armedForReturn = true;
-      log("Armed: pindah tab / tunggu auto-lock, lalu kembali ke halaman ini untuk 1x connect.");
-    });
-    document.getElementById("inspect").addEventListener("click", () => {
-      const w = pickWallet();
-      const feats = Object.keys(w?.features || {});
-      log(`origin=${location.origin} wallet=${w?.name || "none"} features=[${feats.join(", ")}]`);
-    });
-    document.getElementById("clear").addEventListener("click", () => {
-      logEl.textContent = "";
-    });
-    document.getElementById("copy").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(logEl.textContent);
-        log("Copied.");
-      } catch (e) {
-        log(`Copy gagal: ${e?.message || e}`);
-      }
-    });
-
-    listenWalletStandard((list) => {
-      log(`Provider terdeteksi: ${list.map((w) => w.name || "(unnamed)").join(", ")}`);
-    });
-  </script>
 </body>
 </html>
