@@ -1,15 +1,10 @@
 <!DOCTYPE html>
 <html>
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'none'">
-<title>test csp form</title>
-</head>
+<head><meta charset="utf-8"><title>test capture</title></head>
 <body>
-<p>test csp form - TEST ONLY</p>
-<p>CSP: script-src 'none', harusnya gak ada alert.</p>
-<form action="javascript:alert('CSP BYPASS via form - TEST ONLY')">
-<input type="submit" value="1. KLIK - SUBMIT FORM">
-</form>
+<p>test capture - TEST ONLY</p>
+<p>1. KLIK - BUKA KAMERA</p>
+<input type="file" accept="image/*" capture="environment">
+<p>Kalau kamera langsung kebuka tanpa prompt "Allow Camera?", berarti tembus.</p>
 </body>
 </html>
