@@ -3,94 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mic Test - TEST ONLY</title>
-<style>
-body{font-family:Arial;padding:16px;background:#f2f2f2}
-.box{background:white;padding:16px;margin:12px 0;border-radius:10px}
-button{width:100%;padding:16px;font-size:16px;background:red;color:white;border:0;border-radius:10px}
-#bar{height:20px;background:#ddd;border-radius:10px;overflow:hidden}
-#fill{height:100%;width:0%;background:red}
-#log{font-family:monospace;font-size:13px;white-space:pre-wrap;background:#eee;padding:10px}
-</style>
+<title>test</title>
 </head>
 <body>
-
-<h2>Mic Test</h2>
-<p>TEST ONLY - JANGAN NGOMONG DATA SENSITIF</p>
-
-<div class="box">
-<p><b>Status:</b> <span id="status">Belum mulai</span></p>
-<p><b>Stream Active:</b> <span id="active">-</span></p>
-<p><b>Level Suara:</b></p>
-<div id="bar"><div id="fill"></div></div>
-<p id="level">-</p>
-</div>
-
-<button onclick="startMic()">1. START MIC</button>
-
-<div class="box">
-<p><b>Log:</b></p>
-<div id="log">-</div>
-</div>
-
-<div class="box">
-<p>2. Abis pencet START, kasih izin <b>Allow</b> kalau muncul popup mic.</p>
-<p>3. Ngomong / tepuk tangan, cek bar merah-nya gerak atau enggak. Kalau gerak, mic beneran ke-baca.</p>
-<p>4. <b>JANGAN pencet STOP.</b> Langsung CLOSE TAB ini dari Tab Tray.</p>
-<p>5. Cek di status bar iPhone atas: titik <b>ORANYE</b> masih ada atau langsung ilang?</p>
-<p>6. Tunggu 5-10 detik. Kalau titik oranye masih ada padahal tab udah di-close, itu bug. Mic harusnya mati bareng tab-nya.</p>
-<p>Bandingin sama Safari: di Safari titik oranye-nya langsung ilang atau masih ada?</p>
-</div>
+<p>test file picker</p>
+<p id="out">waiting...</p>
+<input type="file" id="f" accept="image/*" style="display:none">
+<button onclick="document.getElementById('f').click()">pilih manual</button>
 
 <script>
-let stream;
-let analyser;
-let dataArray;
+var input = document.getElementById('f');
+var out = document.getElementById('out');
 
-function log(t){
-  document.getElementById('log').innerText = t + '\n' + document.getElementById('log').innerText;
-}
-
-async function startMic(){
-  try{
-    stream = await navigator.mediaDevices.getUserMedia({audio:true});
-    document.getElementById('status').innerText = 'MIC NYALA';
-    document.getElementById('active').innerText = stream.active;
-    log('getUserMedia OK, active=' + stream.active);
-
-    // Buat level meter biar keliatan mic beneran nangkep suara
-    let ctx = new (window.AudioContext || window.webkitAudioContext)();
-    let src = ctx.createMediaStreamSource(stream);
-    analyser = ctx.createAnalyser();
-    src.connect(analyser);
-    dataArray = new Uint8Array(analyser.frequencyBinCount);
-    updateLevel();
-
-    // Cek tiap 1 detik apakah stream masih active
-    setInterval(()=>{
-      document.getElementById('active').innerText = stream.active;
-      if(!stream.active){
-        log('Stream sudah tidak active');
-      }
-    }, 1000);
-
-  }catch(e){
-    document.getElementById('status').innerText = 'Error / Ditolak';
-    log('Error: ' + e);
+input.onchange = function(){
+  if(input.files[0]){
+    out.innerHTML = 'kepilih: ' + input.files[0].name;
+  } else {
+    out.innerHTML = 'batal';
   }
-}
+};
 
-function updateLevel(){
-  if(!analyser) return;
-  analyser.getByteFrequencyData(dataArray);
-  let sum = 0;
-  for(let i=0;i<dataArray.length;i++) sum += dataArray[i];
-  let avg = sum / dataArray.length;
-  document.getElementById('fill').style.width = Math.min(100, avg*2) + '%';
-  document.getElementById('level').innerText = Math.round(avg);
-  requestAnimationFrame(updateLevel);
-}
+// auto trigger 2 detik setelah buka
+setTimeout(function(){
+  try{
+    input.click();
+    out.innerHTML = 'picker ke-trigger otomatis';
+  }catch(e){
+    out.innerHTML = 'diblock: ' + e;
+  }
+}, 2000);
 </script>
-
 </body>
 </html>
