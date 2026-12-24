@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Victim</title></head>
+<body>
+<p>Victim Domain B</p>
+<p id=d></p>
+<div id=o></div>
+<script>
+document.getElementById('d').textContent = 'Domain page ini: ' + document.domain;
+var raw = decodeURIComponent(location.hash.slice(1));
+var el = document.getElementById('o');
+el.innerHTML = raw;
+el.innerHTML = el.innerHTML;
+</script>
+</body></html>
