@@ -3,44 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quantum Test 2</title>
+<title>Quantum Test 3</title>
 </head>
 <body>
-<p>Quantum Test 2 - Testnet Only</p>
+<p>Quantum Test 3 - Testnet Only</p>
 <button id="btn" style="padding:14px;width:100%;font-size:17px">Cek Akun Yang Dilihat dApp</button>
 <p id="out" style="white-space:pre-wrap">Ready</p>
-<script>
+<script type="module">
+import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.16.0";
 document.getElementById("btn").onclick = async () => {
   const out = document.getElementById("out");
   try {
-    const provider = window.suiWallet || window.sui || window.slush;
-    if (!provider) {
-      out.textContent = "Provider tidak ketemu.\nKeys yang ada: " + Object.keys(window).filter(k => k.toLowerCase().includes("sui") || k.toLowerCase().includes("slush")).join(", ");
+    let wallets = getWallets().get();
+    out.textContent = "Wallets ketemu: " + wallets.length + "\nNama: " + wallets.map(w => w.name).join(", ");
+    if (wallets.length === 0) {
+      out.textContent += "\n\nTunggu 2 detik, Slush belum ngasih daftar wallet. Tutup tab ini, buka lagi dari Slush Browser, jangan dari Safari.";
       return;
     }
-    out.textContent = "Provider ketemu: " + (provider.name || "suiWallet") + "\nMinta izin...";
-    if (provider.requestPermissions) {
-      await provider.requestPermissions();
-    }
-    let accounts = [];
-    if (provider.getAccounts) {
-      accounts = await provider.getAccounts();
-    } else if (provider.request) {
-      accounts = await provider.request({ method: "sui_getAccounts" });
-    }
-    if (!accounts || accounts.length === 0) {
-      out.textContent = "Provider ketemu tapi akun kosong. Cek Slush lu udah login + Testnet.";
-      return;
-    }
-    let t = "Jumlah akun: " + accounts.length + "\n\n";
-    accounts.forEach((a, i) => {
-      const addr = typeof a === "string" ? a : a.address;
-      t += "Akun " + i + ":\naddress: " + addr + "\n\n";
+    const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
+    out.textContent += "\n\nDipakai: " + wallet.name + "\nFitur: " + Object.keys(wallet.features).join(", ");
+    out.textContent += "\n\nMencoba connect...";
+    await wallet.features["standard:connect"].connect();
+    out.textContent += "\nConnect OK!\nJumlah akun: " + wallet.accounts.length;
+    wallet.accounts.forEach((a, i) => {
+      out.textContent += "\nAkun " + i + ": " + a.address;
     });
-    t += "Bandingkan alamat ini dengan alamat di halaman utama Slush lu. Sama atau beda?";
-    out.textContent = t;
+    out.textContent += "\n\nBandingkan dengan alamat di halaman utama Slush lu. Sama atau beda?";
   } catch(e) {
-    out.textContent = "Error: " + (e.message || e);
+    out.textContent += "\n\nConnect GAGAL:\nmessage: " + (e.message || e) + "\ncode: " + (e.code || "-") + "\nfull: " + JSON.stringify(e);
   }
 };
 </script>
