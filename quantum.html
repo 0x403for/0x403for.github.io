@@ -3,24 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quantum Test</title>
+<title>Quantum Test 2</title>
 </head>
 <body>
-<p>Quantum Test - Testnet Only</p>
+<p>Quantum Test 2 - Testnet Only</p>
 <button id="btn" style="padding:14px;width:100%;font-size:17px">Cek Akun Yang Dilihat dApp</button>
 <p id="out" style="white-space:pre-wrap">Ready</p>
-<script type="module">
-import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.16.0";
+<script>
 document.getElementById("btn").onclick = async () => {
   const out = document.getElementById("out");
   try {
-    const wallets = getWallets().get();
-    if (wallets.length === 0) { out.textContent = "Wallet tidak ketemu. Pastiin buka di dalam Slush App Browser, bukan Safari."; return; }
-    const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
-    await wallet.features["standard:connect"].connect();
-    let t = "Wallet: " + wallet.name + "\nJumlah akun: " + wallet.accounts.length + "\n\n";
-    wallet.accounts.forEach((a, i) => {
-      t += "Akun " + i + ":\naddress: " + a.address + "\nchains: " + (a.chains ? a.chains.join(",") : "-") + "\n\n";
+    const provider = window.suiWallet || window.sui || window.slush;
+    if (!provider) {
+      out.textContent = "Provider tidak ketemu.\nKeys yang ada: " + Object.keys(window).filter(k => k.toLowerCase().includes("sui") || k.toLowerCase().includes("slush")).join(", ");
+      return;
+    }
+    out.textContent = "Provider ketemu: " + (provider.name || "suiWallet") + "\nMinta izin...";
+    if (provider.requestPermissions) {
+      await provider.requestPermissions();
+    }
+    let accounts = [];
+    if (provider.getAccounts) {
+      accounts = await provider.getAccounts();
+    } else if (provider.request) {
+      accounts = await provider.request({ method: "sui_getAccounts" });
+    }
+    if (!accounts || accounts.length === 0) {
+      out.textContent = "Provider ketemu tapi akun kosong. Cek Slush lu udah login + Testnet.";
+      return;
+    }
+    let t = "Jumlah akun: " + accounts.length + "\n\n";
+    accounts.forEach((a, i) => {
+      const addr = typeof a === "string" ? a : a.address;
+      t += "Akun " + i + ":\naddress: " + addr + "\n\n";
     });
     t += "Bandingkan alamat ini dengan alamat di halaman utama Slush lu. Sama atau beda?";
     out.textContent = t;
