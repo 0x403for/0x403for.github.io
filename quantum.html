@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Test</title>
+</head>
+<body>
+<p>Quantum Test - Testnet Only</p>
+<button id="btn" style="padding:14px;width:100%;font-size:17px">Cek Akun Yang Dilihat dApp</button>
+<p id="out" style="white-space:pre-wrap">Ready</p>
+<script type="module">
+import { getWallets } from "https://esm.sh/@mysten/wallet-standard@0.16.0";
+document.getElementById("btn").onclick = async () => {
+  const out = document.getElementById("out");
+  try {
+    const wallets = getWallets().get();
+    if (wallets.length === 0) { out.textContent = "Wallet tidak ketemu. Pastiin buka di dalam Slush App Browser, bukan Safari."; return; }
+    const wallet = wallets.find(w => w.name.toLowerCase().includes("slush")) || wallets[0];
+    await wallet.features["standard:connect"].connect();
+    let t = "Wallet: " + wallet.name + "\nJumlah akun: " + wallet.accounts.length + "\n\n";
+    wallet.accounts.forEach((a, i) => {
+      t += "Akun " + i + ":\naddress: " + a.address + "\nchains: " + (a.chains ? a.chains.join(",") : "-") + "\n\n";
+    });
+    t += "Bandingkan alamat ini dengan alamat di halaman utama Slush lu. Sama atau beda?";
+    out.textContent = t;
+  } catch(e) {
+    out.textContent = "Error: " + (e.message || e);
+  }
+};
+</script>
+</body>
+</html>
